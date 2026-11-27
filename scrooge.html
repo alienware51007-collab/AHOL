@@ -21,61 +21,57 @@
   pre { white-space: pre-wrap; }
 
   #letterNumHover {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    background: #ff006e;
-    color: white;
-    border: none;
-    padding: 0.4rem 0.8rem;
-    border-radius: 20px;
-    font-size: 0.8rem;
-    cursor: pointer;
-    opacity: 0.85;
-    transition: all 0.2s;
-    z-index: 20;
-    box-shadow: 0 2px 8px rgba(255,0,110,0.4);
+    position: absolute; top: 8px; right: 8px; background: #ff006e; color: white; border: none;
+    padding: 0.4rem 0.8rem; border-radius: 20px; font-size: 0.8rem; cursor: pointer;
+    opacity: 0.85; transition: all 0.2s; z-index: 20; box-shadow: 0 2px 8px rgba(255,0,110,0.4);
   }
   #letterNumHover:hover { opacity: 1; transform: scale(1.08); background: #ff4d8d; }
   #letterNumHover.has-data { background: #06d6a0; box-shadow: 0 2px 8px rgba(6,214,160,0.5); }
 
   #codeOverlay {
-    position: absolute;
-    left: 1rem;
-    top: 9.2rem;
-    width: calc(100% - 2rem);
-    pointer-events: none;
-    font-family: monospace;
-    font-size: 0.85rem;
-    line-height: 1.4;
-    color: #00f5ff;
-    -webkit-text-stroke: 1px #ff00aa;
-    text-stroke: 1px #ff00aa;
-    opacity: 0.75;
-    mix-blend-mode: screen;
-    white-space: pre;
-    z-index: 5;
-    transition: opacity 0.3s;
+    position: absolute; left: 1rem; top: 9.2rem; width: calc(100% - 2rem); pointer-events: none;
+    font-family: monospace; font-size: 0.85rem; line-height: 1.4; color: #00f5ff;
+    -webkit-text-stroke: 1px #ff00aa; text-stroke: 1px #ff00aa; opacity: 0.75;
+    mix-blend-mode: screen; white-space: pre; z-index: 5; transition: opacity 0.3s;
   }
   #codeOverlay.active { opacity: 0.9; }
 
   #seqBind {
-    display: inline-block;
-    margin-top: 0.5rem;
-    padding: 0.4rem 0.8rem;
-    background: #8338ec;
-    color: white;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 0.85rem;
-    font-family: monospace;
+    display: inline-block; margin-top: 0.5rem; padding: 0.4rem 0.8rem; background: #8338ec;
+    color: white; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-family: monospace;
   }
   #seqBind:hover { background: #6a2bc0; }
+
+  /* Rolle styles */
+  .rolle-section { background: #1a1208; border: 2px solid #ff006e; border-radius: 10px; padding: 1rem; margin: 1.5rem 0; }
+  .rolle-section canvas { background: #1c1f26; border: 2px solid #333; border-radius: 8px; display: block; margin: 0.8rem auto; max-width: 100%; }
+  .rolle-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin: 0.6rem 0; }
+  .rolle-controls button.active { background: #ff006e; }
+  .code-box { background: #0d0a06; border: 2px solid #ffbe0b; border-radius: 8px; padding: 0.8rem 1.2rem; margin: 0.6rem auto; max-width: 720px; font-family: ui-monospace, Consolas, monospace; }
+  .pink { color: #ff6ec7; font-weight: bold; background: #2a0a1a; padding: 0.2rem 0.5rem; border-radius: 4px; cursor: pointer; display: inline-block; }
+  .pink:hover { background: #3d0f26; }
 </style>
 </head>
 <body>
 <h1>C — half-coded zero handler</h1>
 <p>Interactive module with manual PHP analysis for the random 0 &amp; $ sequence, driven by Wikipedia PRODUCT id on Clinch.</p>
+
+<!-- Rolle’s Theorem demo -->
+<section class="rolle-section">
+  <h2>Rolle’s Theorem — B53 → A44</h2>
+  <p style="text-align:center;">Continuous on [a,b], differentiable on (a,b), f(a)=f(b) ⇒ ∃ c with f′(c)=0</p>
+  <canvas id="rolleGraph" width="720" height="380"></canvas>
+  <div class="rolle-controls">
+    <button id="rbtn1" class="active">Version 1</button>
+    <button id="rbtn2">Version 2</button>
+    <button id="rbtn3">Version 3</button>
+    <button id="rReset">Reset pulse</button>
+  </div>
+  <div class="code-box">
+    <div style="font-size:0.85rem;opacity:0.8;margin-bottom:0.3rem;">Interchangeable pink line:</div>
+    <div id="pinkLine" class="pink">∃ c ∈ (a, b) such that f′(c) = 0</div>
+  </div>
+</section>
 
 <section class="c-highlight">
   <button id="letterNumHover" title="Click to open letter–number combination on Google">Letter–Number</button>
@@ -168,6 +164,76 @@ void demo(void) {
 </section>
 
 <script>
+/* ========== Rolle’s Theorem ========== */
+const rCanvas = document.getElementById('rolleGraph');
+const rCtx = rCanvas.getContext('2d');
+const pinkLine = document.getElementById('pinkLine');
+const rVersions = [
+  "∃ c ∈ (a, b) such that f′(c) = 0",
+  "There is a point c in (a, b) where the derivative is zero",
+  "f'(c) = 0 for some c with a < c < b"
+];
+let rCurrent = 0, rAnimT = 0, rAnimating = true;
+
+function toCanvasX(x) { return ((x + 2) / 6) * rCanvas.width; }
+function toCanvasY(y) { return rCanvas.height - ((y + 1) / 6) * rCanvas.height; }
+function f(x) { return -Math.pow(x - 1, 2) + 3; }
+
+function drawRolle() {
+  rCtx.clearRect(0, 0, rCanvas.width, rCanvas.height);
+  rCtx.strokeStyle = '#444'; rCtx.lineWidth = 1;
+  rCtx.beginPath();
+  rCtx.moveTo(0, toCanvasY(0)); rCtx.lineTo(rCanvas.width, toCanvasY(0));
+  rCtx.moveTo(toCanvasX(0), 0); rCtx.lineTo(toCanvasX(0), rCanvas.height);
+  rCtx.stroke();
+
+  rCtx.strokeStyle = '#3a86ff'; rCtx.lineWidth = 3;
+  rCtx.beginPath();
+  for (let x = -1.5; x <= 3.5; x += 0.02) {
+    const px = toCanvasX(x), py = toCanvasY(f(x));
+    if (x === -1.5) rCtx.moveTo(px, py); else rCtx.lineTo(px, py);
+  }
+  rCtx.stroke();
+
+  const xB = 0, xA = 2;
+  rCtx.strokeStyle = '#ffbe0b'; rCtx.lineWidth = 4; rCtx.setLineDash([8,6]);
+  rCtx.beginPath();
+  rCtx.moveTo(toCanvasX(xB), toCanvasY(f(xB)));
+  rCtx.lineTo(toCanvasX(xA), toCanvasY(f(xA)));
+  rCtx.stroke(); rCtx.setLineDash([]);
+
+  rCtx.fillStyle = '#ffbe0b'; rCtx.font = 'bold 18px system-ui';
+  rCtx.fillText('B53', toCanvasX(xB)-36, toCanvasY(f(xB))-12);
+  rCtx.fillText('A44', toCanvasX(xA)+8, toCanvasY(f(xA))-12);
+
+  const c = 1, pcx = toCanvasX(c), pcy = toCanvasY(f(c));
+  rCtx.strokeStyle = '#06d6a0'; rCtx.lineWidth = 2;
+  rCtx.beginPath(); rCtx.moveTo(pcx-60, pcy); rCtx.lineTo(pcx+60, pcy); rCtx.stroke();
+
+  rCtx.fillStyle = '#ff006e'; rCtx.beginPath(); rCtx.arc(pcx, pcy, 7, 0, Math.PI*2); rCtx.fill();
+  rCtx.fillStyle = '#ff6ec7'; rCtx.font = 'bold 16px system-ui';
+  rCtx.fillText('c  (f′(c)=0)', pcx+10, pcy-14);
+
+  if (rAnimating) {
+    const pulse = 7 + 3*Math.sin(rAnimT);
+    rCtx.strokeStyle = 'rgba(255,0,110,0.6)'; rCtx.lineWidth = 2;
+    rCtx.beginPath(); rCtx.arc(pcx, pcy, pulse, 0, Math.PI*2); rCtx.stroke();
+  }
+}
+function setRVersion(i) {
+  rCurrent = i; pinkLine.textContent = rVersions[i];
+  document.querySelectorAll('.rolle-controls button').forEach(b => b.classList.remove('active'));
+  document.getElementById('rbtn'+(i+1)).classList.add('active');
+}
+document.getElementById('rbtn1').onclick = () => setRVersion(0);
+document.getElementById('rbtn2').onclick = () => setRVersion(1);
+document.getElementById('rbtn3').onclick = () => setRVersion(2);
+document.getElementById('rReset').onclick = () => { rAnimT = 0; rAnimating = true; };
+pinkLine.onclick = () => setRVersion((rCurrent+1)%rVersions.length);
+function rLoop() { rAnimT += 0.08; drawRolle(); requestAnimationFrame(rLoop); }
+rLoop();
+/* ========== end Rolle ========== */
+
 function clinchesZeros(src) {
   const op_token = '$';
   let dst = '';
@@ -213,7 +279,6 @@ function onlyLettersAndNumbers(str) {
   return (str || '').replace(/[^a-zA-Z0-9]/g, '');
 }
 
-// Anonymous callback that returns a mouse-event binding for Google Images search
 function createImageCallback(termSequence) {
   return function (event) {
     event.preventDefault();
@@ -242,10 +307,8 @@ function grabAndAppendOverlay(letterNum) {
   const topResult = clinchesZeros(demoTop);
   const bottomResult = clinchesZeros(demoBottom);
 
-  document.getElementById('demoOutput').innerHTML =
-    `top:    ${topResult}<br>bottom: ${bottomResult}`;
+  document.getElementById('demoOutput').innerHTML = `top:    ${topResult}<br>bottom: ${bottomResult}`;
 
-  // Bind anonymous mouse event — shows only the clean sequence, no "image" word
   const seqBind = document.getElementById('seqBind');
   const termSequence = topResult + bottomResult + letterNum;
   const clean = onlyLettersAndNumbers(termSequence);
@@ -401,7 +464,6 @@ document.getElementById('clinchBtn').onclick = async () => {
 
     const overlayResult = grabAndAppendOverlay(lastLetterNum);
     addLog(`<span class="id-word">OVERLAY</span>: stroke cover-change for <strong>${lastLetterNum}</strong> → seq "${onlyLettersAndNumbers(overlayResult.termSequence)}"`);
-
     addLog(`<span class="id-word">PHP</span>: PRODUCT ${productId} → sequence "${php.sequence}" · letter-num <strong>${lastLetterNum}</strong>`);
   } catch (e) {
     phpOutput.textContent = 'PHP analysis failed: ' + e.message;
@@ -435,7 +497,7 @@ document.getElementById('applyMod').onclick = () => {
 
 document.getElementById('forceFetch').onclick = fetchAndLearn;
 
-addLog('<span class="id-word">SYSTEM</span>: Ready. Clinch Zeros pulls Wikipedia PRODUCT id, runs PHP analysis, arms letter–number button, applies stroke overlay, and binds sequence click to Google Images.');
+addLog('<span class="id-word">SYSTEM</span>: Ready. Clinch + Rolle’s Theorem (B53→A44) active.');
 </script>
 </body>
 </html>
