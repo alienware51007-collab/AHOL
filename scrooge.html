@@ -42,7 +42,6 @@
   }
   #seqBind:hover { background: #6a2bc0; }
 
-  /* Rolle styles */
   .rolle-section { background: #1a1208; border: 2px solid #ff006e; border-radius: 10px; padding: 1rem; margin: 1.5rem 0; }
   .rolle-section canvas { background: #1c1f26; border: 2px solid #333; border-radius: 8px; display: block; margin: 0.8rem auto; max-width: 100%; }
   .rolle-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin: 0.6rem 0; }
@@ -56,20 +55,19 @@
 <h1>C — half-coded zero handler</h1>
 <p>Interactive module with manual PHP analysis for the random 0 &amp; $ sequence, driven by Wikipedia PRODUCT id on Clinch.</p>
 
-<!-- Rolle’s Theorem demo -->
 <section class="rolle-section">
   <h2>Rolle’s Theorem — B53 → A44</h2>
-  <p style="text-align:center;">Continuous on [a,b], differentiable on (a,b), f(a)=f(b) ⇒ ∃ c with f′(c)=0</p>
+  <p style="text-align:center;">f(x) = x³ − 12x on [0, 2√3] &nbsp;·&nbsp; f(0) = f(2√3) = 0</p>
   <canvas id="rolleGraph" width="720" height="380"></canvas>
   <div class="rolle-controls">
     <button id="rbtn1" class="active">Version 1</button>
     <button id="rbtn2">Version 2</button>
-    <button id="rbtn3">Version 3</button>
+    <button id="rbtn3">Clear</button>
     <button id="rReset">Reset pulse</button>
   </div>
   <div class="code-box">
     <div style="font-size:0.85rem;opacity:0.8;margin-bottom:0.3rem;">Interchangeable pink line:</div>
-    <div id="pinkLine" class="pink">∃ c ∈ (a, b) such that f′(c) = 0</div>
+    <div id="pinkLine" class="pink">∃ c ∈ (0, 2√3) such that f′(c) = 0</div>
   </div>
 </section>
 
@@ -168,69 +166,133 @@ void demo(void) {
 const rCanvas = document.getElementById('rolleGraph');
 const rCtx = rCanvas.getContext('2d');
 const pinkLine = document.getElementById('pinkLine');
+
 const rVersions = [
   "∃ c ∈ (a, b) such that f′(c) = 0",
   "There is a point c in (a, b) where the derivative is zero",
   "f'(c) = 0 for some c with a < c < b"
 ];
-let rCurrent = 0, rAnimT = 0, rAnimating = true;
+const clearStatement = "x₀ = 2  (f(2) = −16)   on   [0, 2√3]   for   f(x) = x³ − 12x";
 
-function toCanvasX(x) { return ((x + 2) / 6) * rCanvas.width; }
-function toCanvasY(y) { return rCanvas.height - ((y + 1) / 6) * rCanvas.height; }
-function f(x) { return -Math.pow(x - 1, 2) + 3; }
+let rCurrent = 0;
+let rAnimT = 0;
+let rAnimating = true;
+let useCubic = false;   // true when Clear (version 3) is active
+
+function toCanvasX(x) { return ((x + 1) / 5) * rCanvas.width; }
+function toCanvasY(y) { return rCanvas.height - ((y + 20) / 40) * rCanvas.height; }
+
+function fQuad(x) { return -Math.pow(x - 1, 2) + 3; }
+function fCubic(x) { return Math.pow(x, 3) - 12 * x; }
 
 function drawRolle() {
   rCtx.clearRect(0, 0, rCanvas.width, rCanvas.height);
-  rCtx.strokeStyle = '#444'; rCtx.lineWidth = 1;
+
+  // axes
+  rCtx.strokeStyle = '#444';
+  rCtx.lineWidth = 1;
   rCtx.beginPath();
-  rCtx.moveTo(0, toCanvasY(0)); rCtx.lineTo(rCanvas.width, toCanvasY(0));
-  rCtx.moveTo(toCanvasX(0), 0); rCtx.lineTo(toCanvasX(0), rCanvas.height);
+  rCtx.moveTo(0, toCanvasY(0));
+  rCtx.lineTo(rCanvas.width, toCanvasY(0));
+  rCtx.moveTo(toCanvasX(0), 0);
+  rCtx.lineTo(toCanvasX(0), rCanvas.height);
   rCtx.stroke();
 
-  rCtx.strokeStyle = '#3a86ff'; rCtx.lineWidth = 3;
-  rCtx.beginPath();
-  for (let x = -1.5; x <= 3.5; x += 0.02) {
-    const px = toCanvasX(x), py = toCanvasY(f(x));
-    if (x === -1.5) rCtx.moveTo(px, py); else rCtx.lineTo(px, py);
+  if (!useCubic) {
+    // original quadratic demo
+    rCtx.strokeStyle = '#3a86ff';
+    rCtx.lineWidth = 3;
+    rCtx.beginPath();
+    for (let x = -1.5; x <= 3.5; x += 0.02) {
+      const px = toCanvasX(x), py = toCanvasY(fQuad(x));
+      if (x === -1.5) rCtx.moveTo(px, py); else rCtx.lineTo(px, py);
+    }
+    rCtx.stroke();
+
+    const xB = 0, xA = 2;
+    rCtx.strokeStyle = '#ffbe0b'; rCtx.lineWidth = 4; rCtx.setLineDash([8, 6]);
+    rCtx.beginPath();
+    rCtx.moveTo(toCanvasX(xB), toCanvasY(fQuad(xB)));
+    rCtx.lineTo(toCanvasX(xA), toCanvasY(fQuad(xA)));
+    rCtx.stroke(); rCtx.setLineDash([]);
+
+    rCtx.fillStyle = '#ffbe0b'; rCtx.font = 'bold 18px system-ui';
+    rCtx.fillText('B53', toCanvasX(xB) - 36, toCanvasY(fQuad(xB)) - 12);
+    rCtx.fillText('A44', toCanvasX(xA) + 8, toCanvasY(fQuad(xA)) - 12);
+
+    const c = 1, pcx = toCanvasX(c), pcy = toCanvasY(fQuad(c));
+    rCtx.strokeStyle = '#06d6a0'; rCtx.lineWidth = 2;
+    rCtx.beginPath(); rCtx.moveTo(pcx - 60, pcy); rCtx.lineTo(pcx + 60, pcy); rCtx.stroke();
+    rCtx.fillStyle = '#ff006e'; rCtx.beginPath(); rCtx.arc(pcx, pcy, 7, 0, Math.PI * 2); rCtx.fill();
+    rCtx.fillStyle = '#ff6ec7'; rCtx.font = 'bold 16px system-ui';
+    rCtx.fillText('c  (f′(c)=0)', pcx + 10, pcy - 14);
+
+  } else {
+    // exact cubic Rolle example: f(x) = x³ - 12x on [0, 2√3]
+    rCtx.strokeStyle = '#3a86ff';
+    rCtx.lineWidth = 3;
+    rCtx.beginPath();
+    for (let x = -0.5; x <= 4; x += 0.02) {
+      const px = toCanvasX(x), py = toCanvasY(fCubic(x));
+      if (x === -0.5) rCtx.moveTo(px, py); else rCtx.lineTo(px, py);
+    }
+    rCtx.stroke();
+
+    const xLeft = 0, xRight = 2 * Math.sqrt(3);
+    rCtx.strokeStyle = '#ffbe0b'; rCtx.lineWidth = 4; rCtx.setLineDash([8, 6]);
+    rCtx.beginPath();
+    rCtx.moveTo(toCanvasX(xLeft), toCanvasY(fCubic(xLeft)));
+    rCtx.lineTo(toCanvasX(xRight), toCanvasY(fCubic(xRight)));
+    rCtx.stroke(); rCtx.setLineDash([]);
+
+    rCtx.fillStyle = '#ffbe0b'; rCtx.font = 'bold 18px system-ui';
+    rCtx.fillText('0', toCanvasX(xLeft) - 14, toCanvasY(0) - 12);
+    rCtx.fillText('2√3', toCanvasX(xRight) + 6, toCanvasY(0) - 12);
+
+    // critical point x=2, f(2)=-16
+    const c = 2, pcx = toCanvasX(c), pcy = toCanvasY(-16);
+    rCtx.strokeStyle = '#06d6a0'; rCtx.lineWidth = 2;
+    rCtx.beginPath(); rCtx.moveTo(pcx - 70, pcy); rCtx.lineTo(pcx + 70, pcy); rCtx.stroke();
+    rCtx.fillStyle = '#ff006e'; rCtx.beginPath(); rCtx.arc(pcx, pcy, 7, 0, Math.PI * 2); rCtx.fill();
+    rCtx.fillStyle = '#ff6ec7'; rCtx.font = 'bold 16px system-ui';
+    rCtx.fillText('x₀ = 2   (y = −16)', pcx + 10, pcy - 14);
   }
-  rCtx.stroke();
-
-  const xB = 0, xA = 2;
-  rCtx.strokeStyle = '#ffbe0b'; rCtx.lineWidth = 4; rCtx.setLineDash([8,6]);
-  rCtx.beginPath();
-  rCtx.moveTo(toCanvasX(xB), toCanvasY(f(xB)));
-  rCtx.lineTo(toCanvasX(xA), toCanvasY(f(xA)));
-  rCtx.stroke(); rCtx.setLineDash([]);
-
-  rCtx.fillStyle = '#ffbe0b'; rCtx.font = 'bold 18px system-ui';
-  rCtx.fillText('B53', toCanvasX(xB)-36, toCanvasY(f(xB))-12);
-  rCtx.fillText('A44', toCanvasX(xA)+8, toCanvasY(f(xA))-12);
-
-  const c = 1, pcx = toCanvasX(c), pcy = toCanvasY(f(c));
-  rCtx.strokeStyle = '#06d6a0'; rCtx.lineWidth = 2;
-  rCtx.beginPath(); rCtx.moveTo(pcx-60, pcy); rCtx.lineTo(pcx+60, pcy); rCtx.stroke();
-
-  rCtx.fillStyle = '#ff006e'; rCtx.beginPath(); rCtx.arc(pcx, pcy, 7, 0, Math.PI*2); rCtx.fill();
-  rCtx.fillStyle = '#ff6ec7'; rCtx.font = 'bold 16px system-ui';
-  rCtx.fillText('c  (f′(c)=0)', pcx+10, pcy-14);
 
   if (rAnimating) {
-    const pulse = 7 + 3*Math.sin(rAnimT);
+    const pulse = 7 + 3 * Math.sin(rAnimT);
+    const cX = useCubic ? toCanvasX(2) : toCanvasX(1);
+    const cY = useCubic ? toCanvasY(-16) : toCanvasY(fQuad(1));
     rCtx.strokeStyle = 'rgba(255,0,110,0.6)'; rCtx.lineWidth = 2;
-    rCtx.beginPath(); rCtx.arc(pcx, pcy, pulse, 0, Math.PI*2); rCtx.stroke();
+    rCtx.beginPath(); rCtx.arc(cX, cY, pulse, 0, Math.PI * 2); rCtx.stroke();
   }
 }
+
 function setRVersion(i) {
-  rCurrent = i; pinkLine.textContent = rVersions[i];
+  rCurrent = i;
+  if (i === 2) {
+    useCubic = true;
+    pinkLine.textContent = clearStatement;
+    rAnimT = 0;
+    rAnimating = true;
+  } else {
+    useCubic = false;
+    pinkLine.textContent = rVersions[i];
+  }
   document.querySelectorAll('.rolle-controls button').forEach(b => b.classList.remove('active'));
-  document.getElementById('rbtn'+(i+1)).classList.add('active');
+  document.getElementById('rbtn' + (i + 1)).classList.add('active');
 }
+
 document.getElementById('rbtn1').onclick = () => setRVersion(0);
 document.getElementById('rbtn2').onclick = () => setRVersion(1);
-document.getElementById('rbtn3').onclick = () => setRVersion(2);
+document.getElementById('rbtn3').onclick = () => setRVersion(2);   // Clear → cubic Rolle
 document.getElementById('rReset').onclick = () => { rAnimT = 0; rAnimating = true; };
-pinkLine.onclick = () => setRVersion((rCurrent+1)%rVersions.length);
-function rLoop() { rAnimT += 0.08; drawRolle(); requestAnimationFrame(rLoop); }
+pinkLine.onclick = () => setRVersion((rCurrent + 1) % 3);
+
+function rLoop() {
+  rAnimT += 0.08;
+  drawRolle();
+  requestAnimationFrame(rLoop);
+}
 rLoop();
 /* ========== end Rolle ========== */
 
@@ -497,7 +559,7 @@ document.getElementById('applyMod').onclick = () => {
 
 document.getElementById('forceFetch').onclick = fetchAndLearn;
 
-addLog('<span class="id-word">SYSTEM</span>: Ready. Clinch + Rolle’s Theorem (B53→A44) active.');
+addLog('<span class="id-word">SYSTEM</span>: Ready. Clinch + Rolle (Clear → cubic x³−12x) active.');
 </script>
 </body>
 </html>
