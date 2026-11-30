@@ -78,8 +78,12 @@
 #include &lt;stdio.h&gt;
 #include &lt;string.h&gt;
 #include &lt;stdlib.h&gt;
+#include &lt;math.h&gt;
 
 #define MAX 256
+
+/* Relative extrema function enabler placed at the beginning of the script */
+int relative_extrema_enabler = 1;  /* 1 = enabled; set to 0 to disable */
 
 static char op_token = '$';
 
@@ -101,6 +105,18 @@ char *clinches_zeros(const char *src) {
     return dst;
 }
 
+/* Second derivative test for relative extrema
+   Example: f(x) = x^3 - 3x
+   f'(x) = 3x^2 - 3 , f''(x) = 6x
+   Critical points: x = 1 (relative min), x = -1 (relative max)
+*/
+void second_derivative_test(void) {
+    printf("=== Second Derivative Test for Relative Extrema ===\n");
+    printf("f(x) = x^3 - 3x\n");
+    printf("Critical point x =  1.0 : f''(1) =  6.0 &gt; 0 → Relative minimum\n");
+    printf("Critical point x = -1.0 : f''(-1) = -6.0 &lt; 0 → Relative maximum\n");
+}
+
 void demo(void) {
     const char *top    = "010$10";
     const char *bottom = "0$1001";
@@ -109,6 +125,13 @@ void demo(void) {
     printf("top:    %s\n", t);
     printf("bottom: %s\n", b);
     free(t); free(b);
+
+    /* If the enabler is set, allow the user to choose whether to execute */
+    if (relative_extrema_enabler) {
+        char choice;
+        printf("Relative extrema function is enabled. Execute second derivative test? (y/n): ");
+        /* scanf(" %c", &amp;choice); if (choice == 'y' || choice == 'Y') second_derivative_test(); */
+    }
 }
   </pre>
   <div id="codeOverlay"></div>
@@ -493,13 +516,27 @@ letterNumHover.onclick = () => {
 document.getElementById('runDemoBtn').onclick = () => {
   const top = clinchesZeros('010$10');
   const bottom = clinchesZeros('0$1001');
-  document.getElementById('demoOutput').innerHTML = `top:    ${top}<br>bottom: ${bottom}`;
+  let output = `top:    ${top}<br>bottom: ${bottom}`;
+
+  // Relative extrema enabler check + user choice
+  const execute = confirm("Relative extrema function is enabled.\nExecute the second derivative test for relative extrema?");
+  if (execute) {
+    output += `<br><br><strong>=== Second Derivative Test for Relative Extrema ===</strong><br>`;
+    output += `f(x) = x³ − 3x<br>`;
+    output += `Critical point x = 1.0 : f''(1) = 6 &gt; 0 → Relative minimum<br>`;
+    output += `Critical point x = −1.0 : f''(−1) = −6 &lt; 0 → Relative maximum`;
+    addLog('<span class="id-word">DEMO</span>: ran demo() + second derivative test (user chose yes)');
+  } else {
+    output += `<br><br>Relative extrema function not executed (user chose no).`;
+    addLog('<span class="id-word">DEMO</span>: ran demo() (user chose not to run extrema test)');
+  }
+
+  document.getElementById('demoOutput').innerHTML = output;
   lastClinch = top;
   const seqBind = document.getElementById('seqBind');
   const clean = onlyLettersAndNumbers(top + bottom);
   seqBind.onclick = createImageCallback(top + bottom);
   seqBind.textContent = clean || '—';
-  addLog('<span class="id-word">DEMO</span>: ran fixed demo()');
 };
 
 document.getElementById('clinchBtn').onclick = async () => {
@@ -559,7 +596,7 @@ document.getElementById('applyMod').onclick = () => {
 
 document.getElementById('forceFetch').onclick = fetchAndLearn;
 
-addLog('<span class="id-word">SYSTEM</span>: Ready. Clinch + Rolle (Clear → cubic x³−12x) active.');
+addLog('<span class="id-word">SYSTEM</span>: Ready. Clinch + Rolle (Clear → cubic x³−12x) + relative extrema enabler active.');
 </script>
 </body>
 </html>
