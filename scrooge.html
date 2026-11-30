@@ -50,15 +50,15 @@
   .pink { color: #ff6ec7; font-weight: bold; background: #2a0a1a; padding: 0.2rem 0.5rem; border-radius: 4px; cursor: pointer; display: inline-block; }
   .pink:hover { background: #3d0f26; }
 
-  /* Bi-fold screen — geometric 3D fold along axis of symmetry */
+  /* Bi-fold screen — strong geometric bend along axis of symmetry */
   .bifield-section { background: #0f1115; border: 2px solid #ffbe0b; border-radius: 12px; padding: 1rem; margin: 1.5rem 0; position: relative; }
   .bifield {
     display: flex;
     position: relative;
-    min-height: 520px;
+    min-height: 540px;
     border-radius: 8px;
-    perspective: 1400px;
-    perspective-origin: 50% 50%;
+    perspective: 900px;
+    perspective-origin: 50% 45%;
     background: radial-gradient(ellipse at center, #1a1a22 0%, #0f1115 70%);
     overflow: visible;
   }
@@ -67,46 +67,46 @@
     position: relative;
     overflow: hidden;
     transform-style: preserve-3d;
-    transition: transform 0.4s ease;
+    transition: transform 0.5s ease;
     background: #1c1f26;
-    box-shadow: 0 0 30px rgba(0,0,0,0.5);
+    box-shadow: 0 0 40px rgba(0,0,0,0.6);
   }
   .left-panel {
     transform-origin: right center;
-    transform: rotateY(8deg);
-    border-right: 1px solid rgba(255,190,11,0.3);
-    border-radius: 8px 0 0 8px;
+    transform: rotateY(22deg) translateZ(-10px);
+    border-right: 2px solid rgba(255,190,11,0.45);
+    border-radius: 10px 0 0 10px;
   }
   .right-panel {
     transform-origin: left center;
-    transform: rotateY(-8deg);
-    border-left: 1px solid rgba(255,190,11,0.3);
-    border-radius: 0 8px 8px 0;
+    transform: rotateY(-22deg) translateZ(-10px);
+    border-left: 2px solid rgba(255,190,11,0.45);
+    border-radius: 0 10px 10px 0;
   }
   .left-panel:hover, .right-panel:hover {
-    transform: rotateY(0deg);
+    transform: rotateY(0deg) translateZ(0);
     z-index: 5;
   }
   .axis-line {
     position: absolute;
     left: 50%;
-    top: -8px;
-    bottom: -8px;
-    width: 14px;
+    top: -12px;
+    bottom: -12px;
+    width: 18px;
     background: linear-gradient(to bottom,
       #ff006e 0%,
-      #ffbe0b 40%,
+      #ffbe0b 35%,
       #ffd60a 50%,
-      #ffbe0b 60%,
+      #ffbe0b 65%,
       #06d6a0 100%);
     transform: translateX(-50%);
-    z-index: 30;
-    border-radius: 4px;
+    z-index: 40;
+    border-radius: 6px;
     box-shadow:
-      0 0 20px rgba(255,190,11,0.8),
-      inset 0 0 8px rgba(255,255,255,0.4),
-      -4px 0 12px rgba(0,0,0,0.6),
-      4px 0 12px rgba(0,0,0,0.6);
+      0 0 28px rgba(255,190,11,0.95),
+      inset 0 0 10px rgba(255,255,255,0.5),
+      -6px 0 16px rgba(0,0,0,0.7),
+      6px 0 16px rgba(0,0,0,0.7);
     cursor: col-resize;
   }
   .axis-line::before {
@@ -121,16 +121,16 @@
     letter-spacing: 1.5px;
     white-space: nowrap;
     background: #ffbe0b;
-    padding: 3px 10px;
+    padding: 4px 12px;
     border-radius: 4px;
-    box-shadow: 0 0 8px rgba(255,190,11,0.9);
+    box-shadow: 0 0 12px rgba(255,190,11,1);
   }
   .axis-line::after {
     content: "";
     position: absolute;
     top: 0; bottom: 0; left: 50%;
-    width: 2px;
-    background: rgba(255,255,255,0.7);
+    width: 3px;
+    background: rgba(255,255,255,0.85);
     transform: translateX(-50%);
   }
   #evtCanvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
