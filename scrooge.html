@@ -142,6 +142,28 @@
   .crit-point { position: absolute; width: 14px; height: 14px; background: #ff006e; border: 2px solid #fff; border-radius: 50%; cursor: grab; z-index: 15; transform: translate(-50%, -50%); }
   .crit-point:active { cursor: grabbing; }
   .evt-statement { background: #1a1208; border-left: 4px solid #ff006e; padding: 0.8rem 1rem; margin: 0.8rem 0; font-size: 0.9rem; }
+
+  /* Vertex rule — Google search buttons on cylindrical-surface text boxes */
+  .google-search-btn {
+    display: inline-block;
+    background: #4285f4;
+    color: white;
+    border: none;
+    padding: 0.25rem 0.6rem;
+    margin: 0.2rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    vertical-align: middle;
+    box-shadow: 0 1px 4px rgba(66,133,244,0.5);
+  }
+  .google-search-btn:hover { background: #3367d6; }
+  .vertex-info {
+    font-size: 0.7rem;
+    opacity: 0.75;
+    margin-left: 0.3rem;
+    color: #06d6a0;
+  }
 </style>
 </head>
 <body>
@@ -315,6 +337,84 @@ void demo(void) {
 </section>
 
 <script>
+/* ========== VERTEX RULE — cylindrical surface + word count → Google search button ========== */
+function wordCount(text) {
+  return ((text || '').match(/\S+/g) || []).length;
+}
+
+function cylinderFromBox(el) {
+  const w = el.offsetWidth || el.clientWidth || 180;
+  const h = el.offsetHeight || el.clientHeight || 80;
+  // Circular base sized so circumference ≈ text-box width
+  const r = w / (2 * Math.PI);
+  const lateral = 2 * Math.PI * r * h;
+  const bases = 2 * Math.PI * r * r;
+  const totalSA = lateral + bases;
+  const boxArea = w * h;
+  return { r: +r.toFixed(1), h: +h.toFixed(0), totalSA: +totalSA.toFixed(0), boxArea: +boxArea.toFixed(0) };
+}
+
+function applyVertexRule(el, extraQuery) {
+  if (!el || el.dataset.vertexApplied) return;
+  const text = (el.value !== undefined ? el.value : el.textContent) || '';
+  const words = wordCount(text);
+  const cyl = cylinderFromBox(el);
+  // Vertex rule: button appears if the point/box has searchable content
+  // (words > 0) and the cylindrical surface can “fit” the text-box area
+  if (words < 1) return;
+
+  const btn = document.createElement('button');
+  btn.className = 'google-search-btn';
+  btn.type = 'button';
+  btn.textContent = 'G Search';
+  btn.title = `Vertex rule: ${words} words · cylinder SA ≈ ${cyl.totalSA} (r=${cyl.r}, h=${cyl.h}) · box area ${cyl.boxArea}`;
+
+  const info = document.createElement('span');
+  info.className = 'vertex-info';
+  info.textContent = `(${words}w · SA ${cyl.totalSA})`;
+
+  btn.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    let q = extraQuery || text.trim().slice(0, 120);
+    q = q.replace(/\s+/g, ' ').trim();
+    if (!q) q = 'critical point calculus';
+    const url = 'https://www.google.com/search?q=' + encodeURIComponent(q);
+    window.open(url, '_blank');
+  };
+
+  // Place button after the element (or inside if block)
+  if (el.nextSibling) {
+    el.parentNode.insertBefore(btn, el.nextSibling);
+    el.parentNode.insertBefore(info, btn.nextSibling);
+  } else {
+    el.parentNode.appendChild(btn);
+    el.parentNode.appendChild(info);
+  }
+  el.dataset.vertexApplied = '1';
+}
+
+function applyVertexRuleToAllTextBoxes() {
+  // Any text box / content area that can hold words
+  const selectors = [
+    '#input',
+    '#phpOutput',
+    '#clinchResult',
+    '#modResult',
+    '#demoOutput',
+    '#wikiInfo',
+    '#wikiProduct',
+    '.evt-statement',
+    '.tabular-box',
+    '#log'
+  ];
+  selectors.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => {
+      if (!el.dataset.vertexApplied) applyVertexRule(el);
+    });
+  });
+}
+
 /* ========== BI-FOLD EVT — 3 Critical Points ========== */
 const evtCanvas = document.getElementById('evtCanvas');
 const evtCtx = evtCanvas.getContext('2d');
@@ -411,8 +511,26 @@ function updateTabular() {
     const op = (0.35 + 0.65 * (1 - Math.min(1, Math.abs(c.turn * c.scale) * 0.4))).toFixed(2);
     const tr = document.createElement('tr');
     tr.innerHTML = `<td>c${i+1}</td><td>${c.x.toFixed(2)}</td><td>${fval}</td><td>${f2}</td><td>${type}</td><td>${op}</td>`;
+    // Vertex rule on each critical point: Google search button
+    const td = document.createElement('td');
+    const btn = document.createElement('button');
+    btn.className = 'google-search-btn';
+    btn.type = 'button';
+    btn.textContent = 'G';
+    const q = `critical point c${i+1} x=${c.x.toFixed(2)} f(x)=${fval} ${type} Extreme Value Theorem`;
+    btn.title = `Vertex rule search: ${q}`;
+    btn.onclick = () => window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank');
+    td.appendChild(btn);
+    tr.appendChild(td);
     tabularBody.appendChild(tr);
   });
+  // Update header if needed
+  const headerRow = document.querySelector('#tabularTable thead tr');
+  if (headerRow && headerRow.children.length === 6) {
+    const th = document.createElement('th');
+    th.textContent = 'Search';
+    headerRow.appendChild(th);
+  }
   drawEvt();
 }
 
@@ -861,6 +979,7 @@ document.getElementById('clinchBtn').onclick = async () => {
   learnedCount.textContent = learned.length;
   addLog(`<span class="id-word">CLINCH</span>: PRODUCT ${productId} → ${lastClinch.slice(0, 70)}`);
   if (fuelActive) selfTalk(title);
+  setTimeout(applyVertexRuleToAllTextBoxes, 100);
 };
 
 document.getElementById('applyMod').onclick = () => {
@@ -884,6 +1003,8 @@ document.getElementById('forceFetch').onclick = fetchAndLearn;
 
 addLog('<span class="id-word">SYSTEM</span>: Ready. Bi-fold EVT + Rolle + Clinch + relative extrema enabler active.');
 updateTabular();
+// Apply vertex rule (cylindrical surface + word count → Google search buttons) to text boxes
+setTimeout(applyVertexRuleToAllTextBoxes, 300);
 </script>
 </body>
 </html>
