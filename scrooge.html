@@ -313,6 +313,21 @@ void demo(void) {
   <div id="seqBind">—</div>
 </section>
 
+<section class="php-analysis" style="border-color:#8338ec;">
+  <h2>Vertical Line Maneuver — Screen Separator + Horizontal Asymptote</h2>
+  <p>Drag the vertical line (screen separator). The graph of \(f\) has a horizontal asymptote.  
+     \(H(x_0)=0\) marks the separator position where the related auxiliary function vanishes.</p>
+  <div style="text-align:center; margin:1rem 0;">
+    <canvas id="asympCanvas" width="720" height="360" style="background:#1c1f26; border:2px solid #444; border-radius:8px; max-width:100%; cursor:col-resize;"></canvas>
+  </div>
+  <div id="asympInfo" style="font-family:monospace; font-size:0.9rem; margin-top:0.5rem;"></div>
+  <p style="font-size:0.8rem; opacity:0.75;">
+    Vertical line = screen separator at \(x = x_0\).  
+    Horizontal dashed line = asymptote of \(f\).  
+    \(H(x_0)=0\) is satisfied at the current separator position.
+  </p>
+</section>
+
 <section class="php-analysis" style="border-color:#ffbe0b;">
   <h2>Inscribed Cylinder — Critical Dimensions (movable)</h2>
   <p>Right circular cylinder of maximum volume inscribed in a sphere of radius R.<br>
@@ -1152,6 +1167,112 @@ if (sphereCanvas) {
 if (cylR) {
   cylR.oninput = updateCylinder;
   updateCylinder();
+}
+
+/* ========== Vertical line maneuver + horizontal asymptote ========== */
+const asympCanvas = document.getElementById('asympCanvas');
+const asympCtx = asympCanvas ? asympCanvas.getContext('2d') : null;
+const asympInfo = document.getElementById('asympInfo');
+let x0 = 1.5; // separator position
+let draggingAsymp = false;
+
+function fAsymp(x) {
+  // Example: f(x) = (2x + 1)/(x + 1) → horizontal asymptote y = 2
+  if (Math.abs(x + 1) < 0.05) return 0;
+  return (2 * x + 1) / (x + 1);
+}
+function H(x) { return x - x0; } // H(x0) = 0 by construction
+
+function toAsympX(x) { return ((x + 4) / 8) * asympCanvas.width; }
+function toAsympY(y) { return asympCanvas.height - ((y + 1) / 6) * asympCanvas.height; }
+function fromAsympX(px) { return (px / asympCanvas.width) * 8 - 4; }
+
+function drawAsymp() {
+  if (!asympCtx) return;
+  const w = asympCanvas.width, h = asympCanvas.height;
+  asympCtx.clearRect(0, 0, w, h);
+
+  // axes
+  asympCtx.strokeStyle = '#444';
+  asympCtx.lineWidth = 1;
+  asympCtx.beginPath();
+  asympCtx.moveTo(0, toAsympY(0));
+  asympCtx.lineTo(w, toAsympY(0));
+  asympCtx.moveTo(toAsympX(0), 0);
+  asympCtx.lineTo(toAsympX(0), h);
+  asympCtx.stroke();
+
+  // horizontal asymptote y = 2
+  asympCtx.strokeStyle = '#06d6a0';
+  asympCtx.setLineDash([6, 4]);
+  asympCtx.lineWidth = 2;
+  asympCtx.beginPath();
+  asympCtx.moveTo(0, toAsympY(2));
+  asympCtx.lineTo(w, toAsympY(2));
+  asympCtx.stroke();
+  asympCtx.setLineDash([]);
+  asympCtx.fillStyle = '#06d6a0';
+  asympCtx.font = '12px system-ui';
+  asympCtx.fillText('y = 2  (horizontal asymptote)', 12, toAsympY(2) - 8);
+
+  // graph of f
+  asympCtx.strokeStyle = '#3a86ff';
+  asympCtx.lineWidth = 2.5;
+  asympCtx.beginPath();
+  let started = false;
+  for (let px = 0; px < w; px += 2) {
+    const x = fromAsympX(px);
+    if (Math.abs(x + 1) < 0.08) { started = false; continue; }
+    const y = fAsymp(x);
+    const py = toAsympY(y);
+    if (!started) { asympCtx.moveTo(px, py); started = true; }
+    else asympCtx.lineTo(px, py);
+  }
+  asympCtx.stroke();
+
+  // vertical separator line at x0
+  const px0 = toAsympX(x0);
+  asympCtx.strokeStyle = '#ff006e';
+  asympCtx.lineWidth = 3;
+  asympCtx.beginPath();
+  asympCtx.moveTo(px0, 0);
+  asympCtx.lineTo(px0, h);
+  asympCtx.stroke();
+  asympCtx.fillStyle = '#ff006e';
+  asympCtx.font = 'bold 13px system-ui';
+  asympCtx.fillText('x = x₀  (separator)', px0 + 8, 20);
+
+  // H(x0)=0 marker
+  asympCtx.fillStyle = '#ffbe0b';
+  asympCtx.beginPath();
+  asympCtx.arc(px0, toAsympY(0), 6, 0, Math.PI * 2);
+  asympCtx.fill();
+  asympCtx.fillText('H(x₀)=0', px0 + 8, toAsympY(0) + 16);
+
+  if (asympInfo) {
+    asympInfo.innerHTML =
+      `Separator x₀ = ${x0.toFixed(3)} &nbsp;·&nbsp; H(x₀) = ${H(x0).toFixed(4)}<br>` +
+      `f(x) = (2x+1)/(x+1) &nbsp;→&nbsp; horizontal asymptote y = 2`;
+  }
+}
+
+if (asympCanvas) {
+  asympCanvas.addEventListener('mousedown', e => {
+    const rect = asympCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (asympCanvas.width / rect.width);
+    const px0 = toAsympX(x0);
+    if (Math.abs(mx - px0) < 12) draggingAsymp = true;
+  });
+  window.addEventListener('mousemove', e => {
+    if (!draggingAsymp) return;
+    const rect = asympCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (asympCanvas.width / rect.width);
+    x0 = fromAsympX(mx);
+    x0 = Math.max(-3.5, Math.min(3.5, x0));
+    drawAsymp();
+  });
+  window.addEventListener('mouseup', () => { draggingAsymp = false; });
+  drawAsymp();
 }
 </script>
 </body>
