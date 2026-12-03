@@ -314,14 +314,18 @@ void demo(void) {
 </section>
 
 <section class="php-analysis" style="border-color:#ff006e;">
-  <h2>Second Derivative Test — Interactive</h2>
+  <h2>Second Derivative Test — Interactive + Horizontal Asymptote Animation</h2>
   <p>For \(f(x) = x^3 - 3x\): critical points at \(x = \pm 1\).<br>
-     \(f''(x) = 6x\). Sign of \(f''(c)\) classifies each critical point.</p>
+     \(f''(x) = 6x\). Sign of \(f''(c)\) classifies each critical point.<br>
+     Animation: if \(\lim_{x\to\infty} f(x) = y_0\), then \(y = y_0\) is a horizontal asymptote on the right.<br>
+     Axes labeled in micron (μm) / mini units.</p>
   <div style="text-align:center; margin:1rem 0;">
     <canvas id="sdTestCanvas" width="720" height="340" style="background:#1c1f26; border:2px solid #444; border-radius:8px; max-width:100%;"></canvas>
   </div>
   <div id="sdTestInfo" style="font-family:monospace; font-size:0.9rem; margin-top:0.5rem;"></div>
   <button id="runSDTestBtn">Re-run Second Derivative Test</button>
+  <button id="animAsympBtn">Animate Horizontal Asymptote (right)</button>
+  <label style="margin-left:1rem;">Unit scale: <select id="unitScale"><option value="1">1×</option><option value="1e-6">μm (micron)</option><option value="1e-9">nm (mini)</option></select></label>
 </section>
 
 <section class="php-analysis" style="border-color:#8338ec;">
@@ -1330,21 +1334,39 @@ if (asympCanvas) {
   drawAsymp();
 }
 
-/* ========== Second Derivative Test interactive ========== */
+/* ========== Second Derivative Test interactive + asymptote animation ========== */
 const sdCanvas = document.getElementById('sdTestCanvas');
 const sdCtx = sdCanvas ? sdCanvas.getContext('2d') : null;
 const sdInfo = document.getElementById('sdTestInfo');
+const unitScaleSel = document.getElementById('unitScale');
+let sdAnimating = false;
+let sdAnimT = 0;
 
 function fSD(x) { return Math.pow(x, 3) - 3 * x; }
-function fSD2(x) { return 6 * x; } // second derivative
+function fSD2(x) { return 6 * x; }
+// Function with horizontal asymptote on the right: approaches y0 = 2
+function fAsympRight(x) {
+  if (x < 0) return fSD(x);
+  return 2 + 1.5 * Math.exp(-0.4 * x); // approaches 2 from above
+}
 
 function toSDX(x) { return ((x + 3) / 6) * sdCanvas.width; }
 function toSDY(y) { return sdCanvas.height - ((y + 6) / 12) * sdCanvas.height; }
 
-function drawSDTest() {
+function unitLabel() {
+  const s = unitScaleSel ? unitScaleSel.value : '1';
+  if (s === '1e-6') return 'μm';
+  if (s === '1e-9') return 'nm';
+  return '';
+}
+
+function drawSDTest(showAsympAnim = false) {
   if (!sdCtx) return;
   const w = sdCanvas.width, h = sdCanvas.height;
   sdCtx.clearRect(0, 0, w, h);
+
+  const unit = unitLabel();
+  const scaleFactor = unitScaleSel ? parseFloat(unitScaleSel.value) : 1;
 
   // axes
   sdCtx.strokeStyle = '#444';
@@ -1356,51 +1378,118 @@ function drawSDTest() {
   sdCtx.lineTo(toSDX(0), h);
   sdCtx.stroke();
 
-  // graph of f
+  // unit labels
+  sdCtx.fillStyle = '#888';
+  sdCtx.font = '11px system-ui';
+  sdCtx.fillText(unit ? `x (${unit})` : 'x', w - 50, toSDY(0) + 16);
+  sdCtx.fillText(unit ? `y (${unit})` : 'y', toSDX(0) + 6, 14);
+
+  // graph
   sdCtx.strokeStyle = '#3a86ff';
   sdCtx.lineWidth = 2.5;
   sdCtx.beginPath();
-  for (let x = -2.8; x <= 2.8; x += 0.02) {
-    const px = toSDX(x), py = toSDY(fSD(x));
+  for (let x = -2.8; x <= 4.5; x += 0.02) {
+    const y = showAsympAnim ? fAsympRight(x) : fSD(x);
+    const px = toSDX(x), py = toSDY(y);
     if (x === -2.8) sdCtx.moveTo(px, py);
     else sdCtx.lineTo(px, py);
   }
   sdCtx.stroke();
 
-  // critical points
-  const critsSD = [
-    { x: -1, y: fSD(-1), f2: fSD2(-1), type: 'Relative maximum' },
-    { x:  1, y: fSD(1),  f2: fSD2(1),  type: 'Relative minimum' }
-  ];
+  // critical points (only when not in asymptote mode)
+  if (!showAsympAnim) {
+    const critsSD = [
+      { x: -1, y: fSD(-1), f2: fSD2(-1), type: 'Relative maximum' },
+      { x:  1, y: fSD(1),  f2: fSD2(1),  type: 'Relative minimum' }
+    ];
+    critsSD.forEach(c => {
+      const px = toSDX(c.x), py = toSDY(c.y);
+      sdCtx.fillStyle = c.f2 < 0 ? '#ff006e' : '#06d6a0';
+      sdCtx.beginPath();
+      sdCtx.arc(px, py, 8, 0, Math.PI * 2);
+      sdCtx.fill();
+      sdCtx.strokeStyle = '#fff';
+      sdCtx.lineWidth = 2;
+      sdCtx.stroke();
+      sdCtx.fillStyle = '#fff';
+      sdCtx.font = 'bold 12px system-ui';
+      sdCtx.fillText(`(${c.x}, ${c.y})`, px + 10, py - 12);
+      sdCtx.font = '11px system-ui';
+      sdCtx.fillText(c.type, px + 10, py + 4);
+      sdCtx.fillText(`f'' = ${c.f2}`, px + 10, py + 18);
+    });
+  }
 
-  critsSD.forEach(c => {
-    const px = toSDX(c.x), py = toSDY(c.y);
-    sdCtx.fillStyle = c.f2 < 0 ? '#ff006e' : '#06d6a0';
-    sdCtx.beginPath();
-    sdCtx.arc(px, py, 8, 0, Math.PI * 2);
-    sdCtx.fill();
-    sdCtx.strokeStyle = '#fff';
+  // Horizontal asymptote animation on the right
+  if (showAsympAnim) {
+    const y0 = 2;
+    const progress = Math.min(1, sdAnimT / 60);
+    const rightX = 1.5 + progress * 3;
+    // dashed asymptote line
+    sdCtx.strokeStyle = '#06d6a0';
+    sdCtx.setLineDash([6, 4]);
     sdCtx.lineWidth = 2;
+    sdCtx.beginPath();
+    sdCtx.moveTo(toSDX(0.5), toSDY(y0));
+    sdCtx.lineTo(toSDX(4.8), toSDY(y0));
     sdCtx.stroke();
-    sdCtx.fillStyle = '#fff';
-    sdCtx.font = 'bold 12px system-ui';
-    sdCtx.fillText(`(${c.x}, ${c.y})`, px + 10, py - 12);
-    sdCtx.font = '11px system-ui';
-    sdCtx.fillText(c.type, px + 10, py + 4);
-    sdCtx.fillText(`f'' = ${c.f2}`, px + 10, py + 18);
-  });
+    sdCtx.setLineDash([]);
+    sdCtx.fillStyle = '#06d6a0';
+    sdCtx.font = '12px system-ui';
+    sdCtx.fillText(`y = ${y0}  (horizontal asymptote on the right)`, toSDX(1.2), toSDY(y0) - 10);
+    // moving vertical probe
+    const pxProbe = toSDX(rightX);
+    sdCtx.strokeStyle = '#ffbe0b';
+    sdCtx.lineWidth = 2;
+    sdCtx.beginPath();
+    sdCtx.moveTo(pxProbe, 0);
+    sdCtx.lineTo(pxProbe, h);
+    sdCtx.stroke();
+    const yProbe = fAsympRight(rightX);
+    sdCtx.fillStyle = '#ffbe0b';
+    sdCtx.beginPath();
+    sdCtx.arc(pxProbe, toSDY(yProbe), 6, 0, Math.PI * 2);
+    sdCtx.fill();
+    sdCtx.fillText(`x→∞  f(x)→${y0}`, pxProbe + 8, toSDY(yProbe) - 12);
+  }
 
   if (sdInfo) {
-    sdInfo.innerHTML =
-      `<strong>Second Derivative Test results:</strong><br>` +
-      `x = −1 : f''(−1) = −6 &lt; 0 → Relative maximum<br>` +
-      `x =  1 : f''(1)  =  6 &gt; 0 → Relative minimum`;
+    const unitNote = unit ? ` (units: ${unit})` : '';
+    if (showAsympAnim) {
+      sdInfo.innerHTML =
+        `<strong>Horizontal asymptote animation:</strong><br>` +
+        `If lim<sub>x→∞</sub> f(x) = y₀ then y = y₀ is a horizontal asymptote on the right.<br>` +
+        `Here y₀ = 2. Probe moving right…${unitNote}`;
+    } else {
+      sdInfo.innerHTML =
+        `<strong>Second Derivative Test results:</strong>${unitNote}<br>` +
+        `x = −1 : f''(−1) = −6 &lt; 0 → Relative maximum<br>` +
+        `x =  1 : f''(1)  =  6 &gt; 0 → Relative minimum`;
+    }
   }
 }
 
+function sdAnimLoop() {
+  if (!sdAnimating) return;
+  sdAnimT += 1;
+  drawSDTest(true);
+  if (sdAnimT < 90) requestAnimationFrame(sdAnimLoop);
+  else sdAnimating = false;
+}
+
 if (sdCanvas) {
-  drawSDTest();
-  document.getElementById('runSDTestBtn').onclick = drawSDTest;
+  drawSDTest(false);
+  document.getElementById('runSDTestBtn').onclick = () => {
+    sdAnimating = false;
+    sdAnimT = 0;
+    drawSDTest(false);
+  };
+  document.getElementById('animAsympBtn').onclick = () => {
+    sdAnimating = true;
+    sdAnimT = 0;
+    sdAnimLoop();
+  };
+  if (unitScaleSel) unitScaleSel.onchange = () => drawSDTest(sdAnimating);
 }
 </script>
 </body>
