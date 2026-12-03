@@ -227,10 +227,10 @@
   <button id="letterNumHover" title="Click to open letter–number combination on Google">Letter–Number</button>
   <h2>Highlighted C Source</h2>
   <pre id="cSourcePre">
-#include &lt;stdio.h&gt;
-#include &lt;string.h&gt;
-#include &lt;stdlib.h&gt;
-#include &lt;math.h&gt;
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <math.h>
 
 #define MAX 256
 
@@ -243,7 +243,7 @@ static char op_token = '$';
 char *clinches_zeros(const char *src) {
     char *dst = malloc(MAX);
     int j = 0;
-    for (int i = 0; src[i] &amp;&amp; j &lt; MAX-2; i++) {
+    for (int i = 0; src[i] && j < MAX-2; i++) {
         if (src[i] == '0') {
             dst[j++] = '0';
             dst[j++] = '*';
@@ -265,8 +265,28 @@ char *clinches_zeros(const char *src) {
 void second_derivative_test(void) {
     printf("=== Second Derivative Test for Relative Extrema ===\n");
     printf("f(x) = x^3 - 3x\n");
-    printf("Critical point x =  1.0 : f''(1) =  6.0 &gt; 0 → Relative minimum\n");
-    printf("Critical point x = -1.0 : f''(-1) = -6.0 &lt; 0 → Relative maximum\n");
+    printf("Critical point x =  1.0 : f''(1) =  6.0 > 0 → Relative minimum\n");
+    printf("Critical point x = -1.0 : f''(-1) = -6.0 < 0 → Relative maximum\n");
+}
+
+/* Right circular cylinder inscribed in sphere of radius R.
+   Maximize surface area A (or volume V) subject to r^2 + (h/2)^2 = R^2.
+   Let y = h (height). Then r = sqrt(R^2 - (y/2)^2).
+   For volume V = pi * r^2 * y = pi * (R^2 - y^2/4) * y
+   dV/dy = pi * (R^2 - 3*y^2/4) = 0.ext
+   yields critical height y = 2*R / sqrt(3).ext
+   radius r = R * sqrt(2/3).ext
+   max volume V = (4/3)*pi*R^3 / (3*sqrt(3)).ext
+*/
+void cylinder_inscribed_critical(double R) {
+    if (R <= 0) return;
+    double y_crit = 2.0 * R / sqrt(3.0);          /* dA/dY=0 or dV/dy=0 critical # y.ext */
+    double r_crit = R * sqrt(2.0 / 3.0);           /* corresponding radius.ext */
+    double V_max  = M_PI * r_crit * r_crit * y_crit; /* maximum volume.ext */
+    printf("Sphere R = %.4f\n", R);
+    printf("Critical height y = %.4f.ext\n", y_crit);
+    printf("Critical radius r = %.4f.ext\n", r_crit);
+    printf("Max volume V = %.4f.ext\n", V_max);
 }
 
 void demo(void) {
@@ -282,7 +302,8 @@ void demo(void) {
     if (relative_extrema_enabler) {
         char choice;
         printf("Relative extrema function is enabled. Execute second derivative test? (y/n): ");
-        /* scanf(" %c", &amp;choice); if (choice == 'y' || choice == 'Y') second_derivative_test(); */
+        /* scanf(" %c", &choice); if (choice == 'y' || choice == 'Y') second_derivative_test(); */
+        cylinder_inscribed_critical(5.0); /* example R = 5.ext */
     }
 }
   </pre>
@@ -290,6 +311,15 @@ void demo(void) {
   <button id="runDemoBtn">Run demo()</button>
   <div id="demoOutput" style="margin-top:0.5rem; font-family:monospace;"></div>
   <div id="seqBind">—</div>
+</section>
+
+<section class="php-analysis" style="border-color:#ffbe0b;">
+  <h2>Inscribed Cylinder — Critical Dimensions (movable)</h2>
+  <p>Right circular cylinder of maximum volume inscribed in a sphere of radius R.<br>
+     Constraint: \( r^2 + (y/2)^2 = R^2 \). Set \(\frac{dV}{dy}=0\) → critical height \( y = \dfrac{2R}{\sqrt{3}} \).</p>
+  <label>Sphere radius R: <input type="range" id="cylR" min="1" max="20" step="0.1" value="5" style="width:200px;"> <span id="cylRval">5.0</span></label>
+  <div id="cylDims" style="margin-top:0.6rem; font-family:monospace; font-size:0.95rem;"></div>
+  <p style="font-size:0.8rem; opacity:0.8;">Drag the slider to move the critical dimensions (gambit-style controlled volume).</p>
 </section>
 
 <section class="php-analysis">
@@ -1005,6 +1035,28 @@ addLog('<span class="id-word">SYSTEM</span>: Ready. Bi-fold EVT + Rolle + Clinch
 updateTabular();
 // Apply vertex rule (cylindrical surface + word count → Google search buttons) to text boxes
 setTimeout(applyVertexRuleToAllTextBoxes, 300);
+
+/* ========== Inscribed cylinder critical dimensions (movable) ========== */
+const cylR = document.getElementById('cylR');
+const cylRval = document.getElementById('cylRval');
+const cylDims = document.getElementById('cylDims');
+function updateCylinder() {
+  if (!cylR) return;
+  const R = parseFloat(cylR.value);
+  cylRval.textContent = R.toFixed(1);
+  const y = 2 * R / Math.sqrt(3);           // critical height from dV/dy = 0
+  const r = R * Math.sqrt(2/3);
+  const V = Math.PI * r * r * y;
+  cylDims.innerHTML =
+    `Critical height y = ${y.toFixed(4)} .ext<br>` +
+    `Critical radius r = ${r.toFixed(4)} .ext<br>` +
+    `Max volume V = ${V.toFixed(4)} .ext<br>` +
+    `Sphere radius R = ${R.toFixed(4)}`;
+}
+if (cylR) {
+  cylR.oninput = updateCylinder;
+  updateCylinder();
+}
 </script>
 </body>
 </html>
