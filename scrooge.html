@@ -324,7 +324,8 @@ void demo(void) {
   <p style="font-size:0.8rem; opacity:0.75;">
     Vertical line = screen separator at \(x = x_0\).  
     Horizontal dashed line = asymptote of \(f\).  
-    \(H(x_0)=0\) is satisfied at the current separator position.
+    \(H(x_0)=0\) is satisfied at the current separator position.<br>
+    Pink and green points show \((x, y)\) and \((-x, -y)\) symmetric about the origin.
   </p>
 </section>
 
@@ -1169,7 +1170,7 @@ if (cylR) {
   updateCylinder();
 }
 
-/* ========== Vertical line maneuver + horizontal asymptote ========== */
+/* ========== Vertical line maneuver + horizontal asymptote + origin symmetry ========== */
 const asympCanvas = document.getElementById('asympCanvas');
 const asympCtx = asympCanvas ? asympCanvas.getContext('2d') : null;
 const asympInfo = document.getElementById('asympInfo');
@@ -1249,10 +1250,53 @@ function drawAsymp() {
   asympCtx.fill();
   asympCtx.fillText('H(x₀)=0', px0 + 8, toAsympY(0) + 16);
 
+  // Symmetry demonstration: (x, y) and (-x, -y) — origin symmetry
+  const demoX = 2.0;
+  const demoY = fAsymp(demoX);
+  const px1 = toAsympX(demoX);
+  const py1 = toAsympY(demoY);
+  const px2 = toAsympX(-demoX);
+  const py2 = toAsympY(-demoY);
+
+  // connecting line through origin
+  asympCtx.strokeStyle = '#ffbe0b';
+  asympCtx.setLineDash([4, 3]);
+  asympCtx.lineWidth = 1.5;
+  asympCtx.beginPath();
+  asympCtx.moveTo(px1, py1);
+  asympCtx.lineTo(px2, py2);
+  asympCtx.stroke();
+  asympCtx.setLineDash([]);
+
+  // points
+  asympCtx.fillStyle = '#ff006e';
+  asympCtx.beginPath();
+  asympCtx.arc(px1, py1, 7, 0, Math.PI * 2);
+  asympCtx.fill();
+  asympCtx.fillStyle = '#fff';
+  asympCtx.font = 'bold 11px system-ui';
+  asympCtx.fillText(`(${demoX.toFixed(1)}, ${demoY.toFixed(2)})`, px1 + 10, py1 - 10);
+
+  asympCtx.fillStyle = '#06d6a0';
+  asympCtx.beginPath();
+  asympCtx.arc(px2, py2, 7, 0, Math.PI * 2);
+  asympCtx.fill();
+  asympCtx.fillStyle = '#fff';
+  asympCtx.fillText(`(${(-demoX).toFixed(1)}, ${(-demoY).toFixed(2)})`, px2 + 10, py2 + 16);
+
+  // origin marker
+  asympCtx.fillStyle = '#ffd60a';
+  asympCtx.beginPath();
+  asympCtx.arc(toAsympX(0), toAsympY(0), 5, 0, Math.PI * 2);
+  asympCtx.fill();
+  asympCtx.fillStyle = '#ffd60a';
+  asympCtx.fillText('origin', toAsympX(0) + 8, toAsympY(0) - 8);
+
   if (asympInfo) {
     asympInfo.innerHTML =
       `Separator x₀ = ${x0.toFixed(3)} &nbsp;·&nbsp; H(x₀) = ${H(x0).toFixed(4)}<br>` +
-      `f(x) = (2x+1)/(x+1) &nbsp;→&nbsp; horizontal asymptote y = 2`;
+      `f(x) = (2x+1)/(x+1) &nbsp;→&nbsp; horizontal asymptote y = 2<br>` +
+      `<strong>Points (x, y) and (−x, −y) are symmetric with respect to the origin</strong> (shown with gold dashed line).`;
   }
 }
 
