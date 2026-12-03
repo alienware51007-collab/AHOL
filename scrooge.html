@@ -313,6 +313,17 @@ void demo(void) {
   <div id="seqBind">—</div>
 </section>
 
+<section class="php-analysis" style="border-color:#ff006e;">
+  <h2>Second Derivative Test — Interactive</h2>
+  <p>For \(f(x) = x^3 - 3x\): critical points at \(x = \pm 1\).<br>
+     \(f''(x) = 6x\). Sign of \(f''(c)\) classifies each critical point.</p>
+  <div style="text-align:center; margin:1rem 0;">
+    <canvas id="sdTestCanvas" width="720" height="340" style="background:#1c1f26; border:2px solid #444; border-radius:8px; max-width:100%;"></canvas>
+  </div>
+  <div id="sdTestInfo" style="font-family:monospace; font-size:0.9rem; margin-top:0.5rem;"></div>
+  <button id="runSDTestBtn">Re-run Second Derivative Test</button>
+</section>
+
 <section class="php-analysis" style="border-color:#8338ec;">
   <h2>Vertical Line Maneuver — Screen Separator + Horizontal Asymptote</h2>
   <p>Drag the vertical line (screen separator). The graph of \(f\) has a horizontal asymptote.  
@@ -1317,6 +1328,79 @@ if (asympCanvas) {
   });
   window.addEventListener('mouseup', () => { draggingAsymp = false; });
   drawAsymp();
+}
+
+/* ========== Second Derivative Test interactive ========== */
+const sdCanvas = document.getElementById('sdTestCanvas');
+const sdCtx = sdCanvas ? sdCanvas.getContext('2d') : null;
+const sdInfo = document.getElementById('sdTestInfo');
+
+function fSD(x) { return Math.pow(x, 3) - 3 * x; }
+function fSD2(x) { return 6 * x; } // second derivative
+
+function toSDX(x) { return ((x + 3) / 6) * sdCanvas.width; }
+function toSDY(y) { return sdCanvas.height - ((y + 6) / 12) * sdCanvas.height; }
+
+function drawSDTest() {
+  if (!sdCtx) return;
+  const w = sdCanvas.width, h = sdCanvas.height;
+  sdCtx.clearRect(0, 0, w, h);
+
+  // axes
+  sdCtx.strokeStyle = '#444';
+  sdCtx.lineWidth = 1;
+  sdCtx.beginPath();
+  sdCtx.moveTo(0, toSDY(0));
+  sdCtx.lineTo(w, toSDY(0));
+  sdCtx.moveTo(toSDX(0), 0);
+  sdCtx.lineTo(toSDX(0), h);
+  sdCtx.stroke();
+
+  // graph of f
+  sdCtx.strokeStyle = '#3a86ff';
+  sdCtx.lineWidth = 2.5;
+  sdCtx.beginPath();
+  for (let x = -2.8; x <= 2.8; x += 0.02) {
+    const px = toSDX(x), py = toSDY(fSD(x));
+    if (x === -2.8) sdCtx.moveTo(px, py);
+    else sdCtx.lineTo(px, py);
+  }
+  sdCtx.stroke();
+
+  // critical points
+  const critsSD = [
+    { x: -1, y: fSD(-1), f2: fSD2(-1), type: 'Relative maximum' },
+    { x:  1, y: fSD(1),  f2: fSD2(1),  type: 'Relative minimum' }
+  ];
+
+  critsSD.forEach(c => {
+    const px = toSDX(c.x), py = toSDY(c.y);
+    sdCtx.fillStyle = c.f2 < 0 ? '#ff006e' : '#06d6a0';
+    sdCtx.beginPath();
+    sdCtx.arc(px, py, 8, 0, Math.PI * 2);
+    sdCtx.fill();
+    sdCtx.strokeStyle = '#fff';
+    sdCtx.lineWidth = 2;
+    sdCtx.stroke();
+    sdCtx.fillStyle = '#fff';
+    sdCtx.font = 'bold 12px system-ui';
+    sdCtx.fillText(`(${c.x}, ${c.y})`, px + 10, py - 12);
+    sdCtx.font = '11px system-ui';
+    sdCtx.fillText(c.type, px + 10, py + 4);
+    sdCtx.fillText(`f'' = ${c.f2}`, px + 10, py + 18);
+  });
+
+  if (sdInfo) {
+    sdInfo.innerHTML =
+      `<strong>Second Derivative Test results:</strong><br>` +
+      `x = −1 : f''(−1) = −6 &lt; 0 → Relative maximum<br>` +
+      `x =  1 : f''(1)  =  6 &gt; 0 → Relative minimum`;
+  }
+}
+
+if (sdCanvas) {
+  drawSDTest();
+  document.getElementById('runSDTestBtn').onclick = drawSDTest;
 }
 </script>
 </body>
