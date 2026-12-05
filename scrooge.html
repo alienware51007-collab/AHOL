@@ -208,18 +208,34 @@
 </section>
 
 <section class="rolle-section">
-  <h2>Rolle’s Theorem — B53 → A44</h2>
-  <p style="text-align:center;">f(x) = x³ − 12x on [0, 2√3] &nbsp;·&nbsp; f(0) = f(2√3) = 0</p>
-  <canvas id="rolleGraph" width="720" height="380"></canvas>
-  <div class="rolle-controls">
-    <button id="rbtn1" class="active">Version 1</button>
-    <button id="rbtn2">Version 2</button>
-    <button id="rbtn3">Clear</button>
-    <button id="rReset">Reset pulse</button>
-  </div>
-  <div class="code-box">
-    <div style="font-size:0.85rem;opacity:0.8;margin-bottom:0.3rem;">Interchangeable pink line:</div>
-    <div id="pinkLine" class="pink">∃ c ∈ (0, 2√3) such that f′(c) = 0</div>
+  <h2>Rolle’s Theorem — B53 → A44 + Overlay Function</h2>
+  <p style="text-align:center;">Base: f(x) = x³ − 12x on [0, 2√3] &nbsp;·&nbsp; Overlay: y = x + 2 + 4/(x−2)</p>
+  <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:flex-start; justify-content:center;">
+    <div>
+      <canvas id="rolleGraph" width="720" height="380"></canvas>
+      <div class="rolle-controls">
+        <button id="rbtn1" class="active">Version 1</button>
+        <button id="rbtn2">Version 2</button>
+        <button id="rbtn3">Clear</button>
+        <button id="rReset">Reset pulse</button>
+        <button id="toggleOverlay">Toggle Overlay y</button>
+      </div>
+      <div class="code-box">
+        <div style="font-size:0.85rem;opacity:0.8;margin-bottom:0.3rem;">Interchangeable pink line:</div>
+        <div id="pinkLine" class="pink">∃ c ∈ (0, 2√3) such that f′(c) = 0</div>
+      </div>
+    </div>
+    <div class="php-analysis" style="flex:1; min-width:280px; max-width:360px; border-color:#ff006e;">
+      <h3 style="margin-top:0;">Live Second Derivative Analysis</h3>
+      <p style="font-size:0.85rem;">Constantly analyzing the overlay function:</p>
+      <pre style="font-size:0.8rem; background:#0d0a06; padding:0.6rem; border-radius:6px;">
+y = x + 2 + 4/(x−2)
+y′ = 1 − 4/(x−2)²
+y″ = 8/(x−2)³
+      </pre>
+      <div id="sdLive" style="font-family:monospace; font-size:0.85rem; margin-top:0.5rem;"></div>
+      <p style="font-size:0.75rem; opacity:0.75;">Drag on the graph or move the pink line to update analysis at the current c.</p>
+    </div>
   </div>
 </section>
 
@@ -667,10 +683,11 @@ function resizeEvt() {
 window.addEventListener('resize', resizeEvt);
 setTimeout(resizeEvt, 100);
 
-/* ========== Rolle’s Theorem (preserved) ========== */
+/* ========== Rolle’s Theorem + overlay function + live SD analysis ========== */
 const rCanvas = document.getElementById('rolleGraph');
 const rCtx = rCanvas.getContext('2d');
 const pinkLine = document.getElementById('pinkLine');
+const sdLive = document.getElementById('sdLive');
 
 const rVersions = [
   "∃ c ∈ (a, b) such that f′(c) = 0",
@@ -683,12 +700,48 @@ let rCurrent = 0;
 let rAnimT = 0;
 let rAnimating = true;
 let useCubic = false;
+let showOverlay = true;
+let currentC = 1.0; // for live analysis
 
 function toCanvasX(x) { return ((x + 1) / 5) * rCanvas.width; }
 function toCanvasY(y) { return rCanvas.height - ((y + 20) / 40) * rCanvas.height; }
+function fromCanvasX(px) { return (px / rCanvas.width) * 5 - 1; }
 
 function fQuad(x) { return -Math.pow(x - 1, 2) + 3; }
 function fCubic(x) { return Math.pow(x, 3) - 12 * x; }
+
+// Overlay function
+function yOverlay(x) {
+  if (Math.abs(x - 2) < 0.05) return NaN;
+  return x + 2 + 4 / (x - 2);
+}
+function yPrime(x) {
+  if (Math.abs(x - 2) < 0.05) return NaN;
+  return 1 - 4 / Math.pow(x - 2, 2);
+}
+function yDoublePrime(x) {
+  if (Math.abs(x - 2) < 0.05) return NaN;
+  return 8 / Math.pow(x - 2, 3);
+}
+
+function updateLiveSD() {
+  if (!sdLive) return;
+  const yp = yPrime(currentC);
+  const ypp = yDoublePrime(currentC);
+  const yv = yOverlay(currentC);
+  let classification = '—';
+  if (!isNaN(yp) && Math.abs(yp) < 0.15) {
+    if (ypp > 0) classification = 'Relative minimum (y″>0)';
+    else if (ypp < 0) classification = 'Relative maximum (y″<0)';
+    else classification = 'Inconclusive (y″=0)';
+  }
+  sdLive.innerHTML =
+    `c = ${currentC.toFixed(3)}<br>` +
+    `y(c) = ${isNaN(yv) ? 'undefined' : yv.toFixed(3)}<br>` +
+    `y′(c) = ${isNaN(yp) ? 'undefined' : yp.toFixed(3)}<br>` +
+    `y″(c) = ${isNaN(ypp) ? 'undefined' : ypp.toFixed(3)}<br>` +
+    `<strong>${classification}</strong>`;
+}
 
 function drawRolle() {
   rCtx.clearRect(0, 0, rCanvas.width, rCanvas.height);
@@ -759,6 +812,27 @@ function drawRolle() {
     rCtx.fillText('x₀ = 2   (y = −16)', pcx + 10, pcy - 14);
   }
 
+  // Overlay function (pink)
+  if (showOverlay) {
+    rCtx.strokeStyle = '#ff6ec7';
+    rCtx.lineWidth = 2.5;
+    rCtx.setLineDash([]);
+    rCtx.beginPath();
+    let started = false;
+    for (let x = -1.2; x <= 4.2; x += 0.02) {
+      if (Math.abs(x - 2) < 0.08) { started = false; continue; }
+      const y = yOverlay(x);
+      if (isNaN(y) || Math.abs(y) > 25) { started = false; continue; }
+      const px = toCanvasX(x), py = toCanvasY(y);
+      if (!started) { rCtx.moveTo(px, py); started = true; }
+      else rCtx.lineTo(px, py);
+    }
+    rCtx.stroke();
+    rCtx.fillStyle = '#ff6ec7';
+    rCtx.font = '12px system-ui';
+    rCtx.fillText('y = x+2+4/(x−2)', 12, 20);
+  }
+
   if (rAnimating) {
     const pulse = 7 + 3 * Math.sin(rAnimT);
     const cX = useCubic ? toCanvasX(2) : toCanvasX(1);
@@ -766,6 +840,8 @@ function drawRolle() {
     rCtx.strokeStyle = 'rgba(255,0,110,0.6)'; rCtx.lineWidth = 2;
     rCtx.beginPath(); rCtx.arc(cX, cY, pulse, 0, Math.PI * 2); rCtx.stroke();
   }
+
+  updateLiveSD();
 }
 
 function setRVersion(i) {
@@ -773,21 +849,34 @@ function setRVersion(i) {
   if (i === 2) {
     useCubic = true;
     pinkLine.textContent = clearStatement;
+    currentC = 2;
     rAnimT = 0;
     rAnimating = true;
   } else {
     useCubic = false;
     pinkLine.textContent = rVersions[i];
+    currentC = 1;
   }
   document.querySelectorAll('.rolle-controls button').forEach(b => b.classList.remove('active'));
   document.getElementById('rbtn' + (i + 1)).classList.add('active');
+  updateLiveSD();
 }
 
 document.getElementById('rbtn1').onclick = () => setRVersion(0);
 document.getElementById('rbtn2').onclick = () => setRVersion(1);
 document.getElementById('rbtn3').onclick = () => setRVersion(2);
 document.getElementById('rReset').onclick = () => { rAnimT = 0; rAnimating = true; };
+document.getElementById('toggleOverlay').onclick = () => { showOverlay = !showOverlay; };
 pinkLine.onclick = () => setRVersion((rCurrent + 1) % 3);
+
+// Interactive: click/drag on canvas updates currentC for analysis
+rCanvas.addEventListener('mousemove', e => {
+  const rect = rCanvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (rCanvas.width / rect.width);
+  currentC = fromCanvasX(mx);
+  currentC = Math.max(-1, Math.min(4, currentC));
+  updateLiveSD();
+});
 
 function rLoop() {
   rAnimT += 0.08;
@@ -1040,457 +1129,4 @@ document.getElementById('clinchBtn').onclick = async () => {
 
     const overlayResult = grabAndAppendOverlay(lastLetterNum);
     addLog(`<span class="id-word">OVERLAY</span>: stroke cover-change for <strong>${lastLetterNum}</strong> → seq "${onlyLettersAndNumbers(overlayResult.termSequence)}"`);
-    addLog(`<span class="id-word">PHP</span>: PRODUCT ${productId} → sequence "${php.sequence}" · letter-num <strong>${lastLetterNum}</strong>`);
-  } catch (e) {
-    phpOutput.textContent = 'PHP analysis failed: ' + e.message;
-    if (!src) src = '010$10';
-  }
-
-  lastClinch = clinchesZeros(src);
-  document.getElementById('clinchResult').innerHTML = `<strong>Clenched:</strong> ${lastClinch}`;
-  learned.push({ word: 'user-clinch', line: lastClinch, title, product: productId, letterNum: lastLetterNum, ts: Date.now() });
-  learnedCount.textContent = learned.length;
-  addLog(`<span class="id-word">CLINCH</span>: PRODUCT ${productId} → ${lastClinch.slice(0, 70)}`);
-  if (fuelActive) selfTalk(title);
-  setTimeout(applyVertexRuleToAllTextBoxes, 100);
-};
-
-document.getElementById('applyMod').onclick = () => {
-  const mode = parseInt(document.getElementById('modSelect').value, 10);
-  let result = lastClinch || '(no clinch yet)';
-  if (mode === 0) result = 'nebula-filter: ' + result.replace(/0\*/g, '0~');
-  else if (mode === 1) result = 'quantum-super: ' + result.toUpperCase();
-  else if (mode === 2) result = 'vortex-spin: ' + result.split('').reverse().join('');
-  else if (mode === 3) result = 'eclipse-mask: ' + result.replace(/\$/g, '[OP]');
-  else if (mode === 4) result = 'plasma-heat: ' + result + ' *' + learned.length;
-  else if (mode === 5) result = 'horizon-limit: ' + result.slice(0, 20);
-  else if (mode === 6) result = 'cascade-flow: ' + result.replace(/0/g, '00');
-  else if (mode === 7) result = 'aether-float: ' + result.split('*').join(' * ');
-  else if (mode === 8) result = 'rift-break: ' + result.replace(/./g, c => c === '0' ? '0*' : c);
-  else if (mode === 9) result = 'pulsar-beat: ' + result + ' | learned:' + learned.length;
-  document.getElementById('modResult').innerHTML = `<strong>${randomWords[mode]} mode:</strong> ${result}`;
-  addLog(`<span class="id-word">MOD</span>: ${randomWords[mode]} on PRODUCT ${lastProductId || '?'}`);
-};
-
-document.getElementById('forceFetch').onclick = fetchAndLearn;
-
-addLog('<span class="id-word">SYSTEM</span>: Ready. Bi-fold EVT + Rolle + Clinch + relative extrema enabler active.');
-updateTabular();
-// Apply vertex rule (cylindrical surface + word count → Google search buttons) to text boxes
-setTimeout(applyVertexRuleToAllTextBoxes, 300);
-
-/* ========== Inscribed cylinder critical dimensions (movable) + visual ========== */
-const cylR = document.getElementById('cylR');
-const cylRval = document.getElementById('cylRval');
-const cylDims = document.getElementById('cylDims');
-const sphereCanvas = document.getElementById('sphereCylCanvas');
-const sphereCtx = sphereCanvas ? sphereCanvas.getContext('2d') : null;
-const zoomInfo = document.getElementById('zoomInfo');
-
-let zoomLevel = 1.0;
-let panX = 0, panY = 0;
-
-function updateCylinder() {
-  if (!cylR) return;
-  const R = parseFloat(cylR.value);
-  cylRval.textContent = R.toFixed(1);
-  const y = 2 * R / Math.sqrt(3);           // critical height from dV/dy = 0
-  const r = R * Math.sqrt(2/3);
-  const V = Math.PI * r * r * y;
-  cylDims.innerHTML =
-    `Critical height y = ${y.toFixed(4)} .ext<br>` +
-    `Critical radius r = ${r.toFixed(4)} .ext<br>` +
-    `Max volume V = ${V.toFixed(4)} .ext<br>` +
-    `Sphere radius R = ${R.toFixed(4)}`;
-  drawSphereCylinder(R, r, y);
-}
-
-function drawSphereCylinder(R, r, y) {
-  if (!sphereCtx) return;
-  const w = sphereCanvas.width, h = sphereCanvas.height;
-  sphereCtx.clearRect(0, 0, w, h);
-  sphereCtx.save();
-  sphereCtx.translate(w/2 + panX, h/2 + panY);
-  sphereCtx.scale(zoomLevel, zoomLevel);
-
-  const scale = 18; // pixels per unit
-  // Sphere (circle)
-  sphereCtx.strokeStyle = '#3a86ff';
-  sphereCtx.lineWidth = 3 / zoomLevel;
-  sphereCtx.beginPath();
-  sphereCtx.arc(0, 0, R * scale, 0, Math.PI * 2);
-  sphereCtx.stroke();
-  sphereCtx.fillStyle = 'rgba(58,134,255,0.08)';
-  sphereCtx.fill();
-
-  // Cylinder (rectangle cross-section)
-  const halfY = (y / 2) * scale;
-  const rad = r * scale;
-  sphereCtx.strokeStyle = '#ffbe0b';
-  sphereCtx.lineWidth = 2.5 / zoomLevel;
-  sphereCtx.fillStyle = 'rgba(255,190,11,0.25)';
-  sphereCtx.beginPath();
-  sphereCtx.rect(-rad, -halfY, 2 * rad, y * scale);
-  sphereCtx.fill();
-  sphereCtx.stroke();
-
-  // Axes
-  sphereCtx.strokeStyle = '#555';
-  sphereCtx.lineWidth = 1 / zoomLevel;
-  sphereCtx.beginPath();
-  sphereCtx.moveTo(-R*scale - 20, 0);
-  sphereCtx.lineTo(R*scale + 20, 0);
-  sphereCtx.moveTo(0, -R*scale - 20);
-  sphereCtx.lineTo(0, R*scale + 20);
-  sphereCtx.stroke();
-
-  // Labels
-  sphereCtx.fillStyle = '#ffbe0b';
-  sphereCtx.font = `${12 / zoomLevel}px system-ui`;
-  sphereCtx.fillText(`R = ${R.toFixed(1)}`, R*scale * 0.6, -R*scale * 0.7);
-  sphereCtx.fillText(`y = ${y.toFixed(2)}`, rad + 8, 0);
-  sphereCtx.fillText(`r = ${r.toFixed(2)}`, 4, -halfY - 8);
-  sphereCtx.fillStyle = '#06d6a0';
-  sphereCtx.fillText('critical cylinder', -rad, halfY + 16 / zoomLevel);
-
-  sphereCtx.restore();
-  if (zoomInfo) zoomInfo.textContent = `Zoom: ${zoomLevel.toFixed(1)}×`;
-}
-
-// Zoom controls
-function setZoom(z) {
-  zoomLevel = Math.max(0.4, Math.min(4.0, z));
-  updateCylinder();
-}
-document.getElementById('zoomInBtn').onclick = () => setZoom(zoomLevel * 1.3);
-document.getElementById('zoomOutBtn').onclick = () => setZoom(zoomLevel / 1.3);
-document.getElementById('zoomResetBtn').onclick = () => { zoomLevel = 1; panX = 0; panY = 0; updateCylinder(); };
-document.getElementById('zoomCriticalBtn').onclick = () => {
-  zoomLevel = 2.2;
-  panX = 0; panY = 0;
-  updateCylinder();
-};
-
-// Mouse wheel zoom centered on cursor
-if (sphereCanvas) {
-  sphereCanvas.addEventListener('wheel', e => {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    setZoom(zoomLevel * delta);
-  }, { passive: false });
-}
-
-if (cylR) {
-  cylR.oninput = updateCylinder;
-  updateCylinder();
-}
-
-/* ========== Vertical line maneuver + horizontal asymptote + origin symmetry ========== */
-const asympCanvas = document.getElementById('asympCanvas');
-const asympCtx = asympCanvas ? asympCanvas.getContext('2d') : null;
-const asympInfo = document.getElementById('asympInfo');
-let x0 = 1.5; // separator position
-let draggingAsymp = false;
-
-function fAsymp(x) {
-  // Example: f(x) = (2x + 1)/(x + 1) → horizontal asymptote y = 2
-  if (Math.abs(x + 1) < 0.05) return 0;
-  return (2 * x + 1) / (x + 1);
-}
-function H(x) { return x - x0; } // H(x0) = 0 by construction
-
-function toAsympX(x) { return ((x + 4) / 8) * asympCanvas.width; }
-function toAsympY(y) { return asympCanvas.height - ((y + 1) / 6) * asympCanvas.height; }
-function fromAsympX(px) { return (px / asympCanvas.width) * 8 - 4; }
-
-function drawAsymp() {
-  if (!asympCtx) return;
-  const w = asympCanvas.width, h = asympCanvas.height;
-  asympCtx.clearRect(0, 0, w, h);
-
-  // axes
-  asympCtx.strokeStyle = '#444';
-  asympCtx.lineWidth = 1;
-  asympCtx.beginPath();
-  asympCtx.moveTo(0, toAsympY(0));
-  asympCtx.lineTo(w, toAsympY(0));
-  asympCtx.moveTo(toAsympX(0), 0);
-  asympCtx.lineTo(toAsympX(0), h);
-  asympCtx.stroke();
-
-  // horizontal asymptote y = 2
-  asympCtx.strokeStyle = '#06d6a0';
-  asympCtx.setLineDash([6, 4]);
-  asympCtx.lineWidth = 2;
-  asympCtx.beginPath();
-  asympCtx.moveTo(0, toAsympY(2));
-  asympCtx.lineTo(w, toAsympY(2));
-  asympCtx.stroke();
-  asympCtx.setLineDash([]);
-  asympCtx.fillStyle = '#06d6a0';
-  asympCtx.font = '12px system-ui';
-  asympCtx.fillText('y = 2  (horizontal asymptote)', 12, toAsympY(2) - 8);
-
-  // graph of f
-  asympCtx.strokeStyle = '#3a86ff';
-  asympCtx.lineWidth = 2.5;
-  asympCtx.beginPath();
-  let started = false;
-  for (let px = 0; px < w; px += 2) {
-    const x = fromAsympX(px);
-    if (Math.abs(x + 1) < 0.08) { started = false; continue; }
-    const y = fAsymp(x);
-    const py = toAsympY(y);
-    if (!started) { asympCtx.moveTo(px, py); started = true; }
-    else asympCtx.lineTo(px, py);
-  }
-  asympCtx.stroke();
-
-  // vertical separator line at x0
-  const px0 = toAsympX(x0);
-  asympCtx.strokeStyle = '#ff006e';
-  asympCtx.lineWidth = 3;
-  asympCtx.beginPath();
-  asympCtx.moveTo(px0, 0);
-  asympCtx.lineTo(px0, h);
-  asympCtx.stroke();
-  asympCtx.fillStyle = '#ff006e';
-  asympCtx.font = 'bold 13px system-ui';
-  asympCtx.fillText('x = x₀  (separator)', px0 + 8, 20);
-
-  // H(x0)=0 marker
-  asympCtx.fillStyle = '#ffbe0b';
-  asympCtx.beginPath();
-  asympCtx.arc(px0, toAsympY(0), 6, 0, Math.PI * 2);
-  asympCtx.fill();
-  asympCtx.fillText('H(x₀)=0', px0 + 8, toAsympY(0) + 16);
-
-  // Symmetry demonstration: (x, y) and (-x, -y) — origin symmetry
-  const demoX = 2.0;
-  const demoY = fAsymp(demoX);
-  const px1 = toAsympX(demoX);
-  const py1 = toAsympY(demoY);
-  const px2 = toAsympX(-demoX);
-  const py2 = toAsympY(-demoY);
-
-  // connecting line through origin
-  asympCtx.strokeStyle = '#ffbe0b';
-  asympCtx.setLineDash([4, 3]);
-  asympCtx.lineWidth = 1.5;
-  asympCtx.beginPath();
-  asympCtx.moveTo(px1, py1);
-  asympCtx.lineTo(px2, py2);
-  asympCtx.stroke();
-  asympCtx.setLineDash([]);
-
-  // points
-  asympCtx.fillStyle = '#ff006e';
-  asympCtx.beginPath();
-  asympCtx.arc(px1, py1, 7, 0, Math.PI * 2);
-  asympCtx.fill();
-  asympCtx.fillStyle = '#fff';
-  asympCtx.font = 'bold 11px system-ui';
-  asympCtx.fillText(`(${demoX.toFixed(1)}, ${demoY.toFixed(2)})`, px1 + 10, py1 - 10);
-
-  asympCtx.fillStyle = '#06d6a0';
-  asympCtx.beginPath();
-  asympCtx.arc(px2, py2, 7, 0, Math.PI * 2);
-  asympCtx.fill();
-  asympCtx.fillStyle = '#fff';
-  asympCtx.fillText(`(${(-demoX).toFixed(1)}, ${(-demoY).toFixed(2)})`, px2 + 10, py2 + 16);
-
-  // origin marker
-  asympCtx.fillStyle = '#ffd60a';
-  asympCtx.beginPath();
-  asympCtx.arc(toAsympX(0), toAsympY(0), 5, 0, Math.PI * 2);
-  asympCtx.fill();
-  asympCtx.fillStyle = '#ffd60a';
-  asympCtx.fillText('origin', toAsympX(0) + 8, toAsympY(0) - 8);
-
-  if (asympInfo) {
-    asympInfo.innerHTML =
-      `Separator x₀ = ${x0.toFixed(3)} &nbsp;·&nbsp; H(x₀) = ${H(x0).toFixed(4)}<br>` +
-      `f(x) = (2x+1)/(x+1) &nbsp;→&nbsp; horizontal asymptote y = 2<br>` +
-      `<strong>Points (x, y) and (−x, −y) are symmetric with respect to the origin</strong> (shown with gold dashed line).`;
-  }
-}
-
-if (asympCanvas) {
-  asympCanvas.addEventListener('mousedown', e => {
-    const rect = asympCanvas.getBoundingClientRect();
-    const mx = (e.clientX - rect.left) * (asympCanvas.width / rect.width);
-    const px0 = toAsympX(x0);
-    if (Math.abs(mx - px0) < 12) draggingAsymp = true;
-  });
-  window.addEventListener('mousemove', e => {
-    if (!draggingAsymp) return;
-    const rect = asympCanvas.getBoundingClientRect();
-    const mx = (e.clientX - rect.left) * (asympCanvas.width / rect.width);
-    x0 = fromAsympX(mx);
-    x0 = Math.max(-3.5, Math.min(3.5, x0));
-    drawAsymp();
-  });
-  window.addEventListener('mouseup', () => { draggingAsymp = false; });
-  drawAsymp();
-}
-
-/* ========== Second Derivative Test interactive + asymptote animation ========== */
-const sdCanvas = document.getElementById('sdTestCanvas');
-const sdCtx = sdCanvas ? sdCanvas.getContext('2d') : null;
-const sdInfo = document.getElementById('sdTestInfo');
-const unitScaleSel = document.getElementById('unitScale');
-let sdAnimating = false;
-let sdAnimT = 0;
-
-function fSD(x) { return Math.pow(x, 3) - 3 * x; }
-function fSD2(x) { return 6 * x; }
-// Function with horizontal asymptote on the right: approaches y0 = 2
-function fAsympRight(x) {
-  if (x < 0) return fSD(x);
-  return 2 + 1.5 * Math.exp(-0.4 * x); // approaches 2 from above
-}
-
-function toSDX(x) { return ((x + 3) / 6) * sdCanvas.width; }
-function toSDY(y) { return sdCanvas.height - ((y + 6) / 12) * sdCanvas.height; }
-
-function unitLabel() {
-  const s = unitScaleSel ? unitScaleSel.value : '1';
-  if (s === '1e-6') return 'μm';
-  if (s === '1e-9') return 'nm';
-  return '';
-}
-
-function drawSDTest(showAsympAnim = false) {
-  if (!sdCtx) return;
-  const w = sdCanvas.width, h = sdCanvas.height;
-  sdCtx.clearRect(0, 0, w, h);
-
-  const unit = unitLabel();
-  const scaleFactor = unitScaleSel ? parseFloat(unitScaleSel.value) : 1;
-
-  // axes
-  sdCtx.strokeStyle = '#444';
-  sdCtx.lineWidth = 1;
-  sdCtx.beginPath();
-  sdCtx.moveTo(0, toSDY(0));
-  sdCtx.lineTo(w, toSDY(0));
-  sdCtx.moveTo(toSDX(0), 0);
-  sdCtx.lineTo(toSDX(0), h);
-  sdCtx.stroke();
-
-  // unit labels
-  sdCtx.fillStyle = '#888';
-  sdCtx.font = '11px system-ui';
-  sdCtx.fillText(unit ? `x (${unit})` : 'x', w - 50, toSDY(0) + 16);
-  sdCtx.fillText(unit ? `y (${unit})` : 'y', toSDX(0) + 6, 14);
-
-  // graph
-  sdCtx.strokeStyle = '#3a86ff';
-  sdCtx.lineWidth = 2.5;
-  sdCtx.beginPath();
-  for (let x = -2.8; x <= 4.5; x += 0.02) {
-    const y = showAsympAnim ? fAsympRight(x) : fSD(x);
-    const px = toSDX(x), py = toSDY(y);
-    if (x === -2.8) sdCtx.moveTo(px, py);
-    else sdCtx.lineTo(px, py);
-  }
-  sdCtx.stroke();
-
-  // critical points (only when not in asymptote mode)
-  if (!showAsympAnim) {
-    const critsSD = [
-      { x: -1, y: fSD(-1), f2: fSD2(-1), type: 'Relative maximum' },
-      { x:  1, y: fSD(1),  f2: fSD2(1),  type: 'Relative minimum' }
-    ];
-    critsSD.forEach(c => {
-      const px = toSDX(c.x), py = toSDY(c.y);
-      sdCtx.fillStyle = c.f2 < 0 ? '#ff006e' : '#06d6a0';
-      sdCtx.beginPath();
-      sdCtx.arc(px, py, 8, 0, Math.PI * 2);
-      sdCtx.fill();
-      sdCtx.strokeStyle = '#fff';
-      sdCtx.lineWidth = 2;
-      sdCtx.stroke();
-      sdCtx.fillStyle = '#fff';
-      sdCtx.font = 'bold 12px system-ui';
-      sdCtx.fillText(`(${c.x}, ${c.y})`, px + 10, py - 12);
-      sdCtx.font = '11px system-ui';
-      sdCtx.fillText(c.type, px + 10, py + 4);
-      sdCtx.fillText(`f'' = ${c.f2}`, px + 10, py + 18);
-    });
-  }
-
-  // Horizontal asymptote animation on the right
-  if (showAsympAnim) {
-    const y0 = 2;
-    const progress = Math.min(1, sdAnimT / 60);
-    const rightX = 1.5 + progress * 3;
-    // dashed asymptote line
-    sdCtx.strokeStyle = '#06d6a0';
-    sdCtx.setLineDash([6, 4]);
-    sdCtx.lineWidth = 2;
-    sdCtx.beginPath();
-    sdCtx.moveTo(toSDX(0.5), toSDY(y0));
-    sdCtx.lineTo(toSDX(4.8), toSDY(y0));
-    sdCtx.stroke();
-    sdCtx.setLineDash([]);
-    sdCtx.fillStyle = '#06d6a0';
-    sdCtx.font = '12px system-ui';
-    sdCtx.fillText(`y = ${y0}  (horizontal asymptote on the right)`, toSDX(1.2), toSDY(y0) - 10);
-    // moving vertical probe
-    const pxProbe = toSDX(rightX);
-    sdCtx.strokeStyle = '#ffbe0b';
-    sdCtx.lineWidth = 2;
-    sdCtx.beginPath();
-    sdCtx.moveTo(pxProbe, 0);
-    sdCtx.lineTo(pxProbe, h);
-    sdCtx.stroke();
-    const yProbe = fAsympRight(rightX);
-    sdCtx.fillStyle = '#ffbe0b';
-    sdCtx.beginPath();
-    sdCtx.arc(pxProbe, toSDY(yProbe), 6, 0, Math.PI * 2);
-    sdCtx.fill();
-    sdCtx.fillText(`x→∞  f(x)→${y0}`, pxProbe + 8, toSDY(yProbe) - 12);
-  }
-
-  if (sdInfo) {
-    const unitNote = unit ? ` (units: ${unit})` : '';
-    if (showAsympAnim) {
-      sdInfo.innerHTML =
-        `<strong>Horizontal asymptote animation:</strong><br>` +
-        `If lim<sub>x→∞</sub> f(x) = y₀ then y = y₀ is a horizontal asymptote on the right.<br>` +
-        `Here y₀ = 2. Probe moving right…${unitNote}`;
-    } else {
-      sdInfo.innerHTML =
-        `<strong>Second Derivative Test results:</strong>${unitNote}<br>` +
-        `x = −1 : f''(−1) = −6 &lt; 0 → Relative maximum<br>` +
-        `x =  1 : f''(1)  =  6 &gt; 0 → Relative minimum`;
-    }
-  }
-}
-
-function sdAnimLoop() {
-  if (!sdAnimating) return;
-  sdAnimT += 1;
-  drawSDTest(true);
-  if (sdAnimT < 90) requestAnimationFrame(sdAnimLoop);
-  else sdAnimating = false;
-}
-
-if (sdCanvas) {
-  drawSDTest(false);
-  document.getElementById('runSDTestBtn').onclick = () => {
-    sdAnimating = false;
-    sdAnimT = 0;
-    drawSDTest(false);
-  };
-  document.getElementById('animAsympBtn').onclick = () => {
-    sdAnimating = true;
-    sdAnimT = 0;
-    sdAnimLoop();
-  };
-  if (unitScaleSel) unitScaleSel.onchange = () => drawSDTest(sdAnimating);
-}
-</script>
-</body>
-</html>
+    addLog(
