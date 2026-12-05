@@ -43,14 +43,13 @@
   #seqBind:hover { background: #6a2bc0; }
 
   .rolle-section { background: #1a1208; border: 2px solid #ff006e; border-radius: 10px; padding: 1rem; margin: 1.5rem 0; }
-  .rolle-section canvas { background: #1c1f26; border: 2px solid #333; border-radius: 8px; display: block; margin: 0.8rem auto; max-width: 100%; }
+  .rolle-section canvas { background: #1c1f26; border: 2px solid #333; border-radius: 8px; display: block; margin: 0.8rem auto; max-width: 100%; min-height: 320px; }
   .rolle-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin: 0.6rem 0; }
   .rolle-controls button.active { background: #ff006e; }
   .code-box { background: #0d0a06; border: 2px solid #ffbe0b; border-radius: 8px; padding: 0.8rem 1.2rem; margin: 0.6rem auto; max-width: 720px; font-family: ui-monospace, Consolas, monospace; }
   .pink { color: #ff6ec7; font-weight: bold; background: #2a0a1a; padding: 0.2rem 0.5rem; border-radius: 4px; cursor: pointer; display: inline-block; }
   .pink:hover { background: #3d0f26; }
 
-  /* Bi-fold screen — strong geometric bend along axis of symmetry */
   .bifield-section { background: #0f1115; border: 2px solid #ffbe0b; border-radius: 12px; padding: 1rem; margin: 1.5rem 0; position: relative; }
   .bifield {
     display: flex;
@@ -93,20 +92,11 @@
     top: -12px;
     bottom: -12px;
     width: 18px;
-    background: linear-gradient(to bottom,
-      #ff006e 0%,
-      #ffbe0b 35%,
-      #ffd60a 50%,
-      #ffbe0b 65%,
-      #06d6a0 100%);
+    background: linear-gradient(to bottom, #ff006e 0%, #ffbe0b 35%, #ffd60a 50%, #ffbe0b 65%, #06d6a0 100%);
     transform: translateX(-50%);
     z-index: 40;
     border-radius: 6px;
-    box-shadow:
-      0 0 28px rgba(255,190,11,0.95),
-      inset 0 0 10px rgba(255,255,255,0.5),
-      -6px 0 16px rgba(0,0,0,0.7),
-      6px 0 16px rgba(0,0,0,0.7);
+    box-shadow: 0 0 28px rgba(255,190,11,0.95), inset 0 0 10px rgba(255,255,255,0.5), -6px 0 16px rgba(0,0,0,0.7), 6px 0 16px rgba(0,0,0,0.7);
     cursor: col-resize;
   }
   .axis-line::before {
@@ -139,11 +129,8 @@
   .tabular-box th, .tabular-box td { border: 1px solid #444; padding: 0.4rem; text-align: center; }
   .tabular-box th { background: #1a1208; color: #ffbe0b; }
   .opacity-curve-label { color: #06d6a0; font-weight: bold; margin-bottom: 0.5rem; }
-  .crit-point { position: absolute; width: 14px; height: 14px; background: #ff006e; border: 2px solid #fff; border-radius: 50%; cursor: grab; z-index: 15; transform: translate(-50%, -50%); }
-  .crit-point:active { cursor: grabbing; }
   .evt-statement { background: #1a1208; border-left: 4px solid #ff006e; padding: 0.8rem 1rem; margin: 0.8rem 0; font-size: 0.9rem; }
 
-  /* Vertex rule — Google search buttons on cylindrical-surface text boxes */
   .google-search-btn {
     display: inline-block;
     background: #4285f4;
@@ -158,19 +145,13 @@
     box-shadow: 0 1px 4px rgba(66,133,244,0.5);
   }
   .google-search-btn:hover { background: #3367d6; }
-  .vertex-info {
-    font-size: 0.7rem;
-    opacity: 0.75;
-    margin-left: 0.3rem;
-    color: #06d6a0;
-  }
+  .vertex-info { font-size: 0.7rem; opacity: 0.75; margin-left: 0.3rem; color: #06d6a0; }
 </style>
 </head>
 <body>
 <h1>C — half-coded zero handler</h1>
 <p>Interactive module with manual PHP analysis for the random 0 &amp; $ sequence, driven by Wikipedia PRODUCT id on Clinch.</p>
 
-<!-- ========== BI-FOLD EVT SECTION ========== -->
 <section class="bifield-section">
   <h2>Bi-fold Screen — Extreme Value Theorem &amp; 3 Critical Points</h2>
   <div class="evt-statement">
@@ -250,12 +231,10 @@ y″ = 8/(x−2)³
 
 #define MAX 256
 
-/* Relative extrema function enabler placed at the beginning of the script */
-int relative_extrema_enabler = 1;  /* 1 = enabled; set to 0 to disable */
+int relative_extrema_enabler = 1;
 
 static char op_token = '$';
 
-/* Half-coded: turns every 0 into 0* ; leaves $ untouched */
 char *clinches_zeros(const char *src) {
     char *dst = malloc(MAX);
     int j = 0;
@@ -273,11 +252,6 @@ char *clinches_zeros(const char *src) {
     return dst;
 }
 
-/* Second derivative test for relative extrema
-   Example: f(x) = x^3 - 3x
-   f'(x) = 3x^2 - 3 , f''(x) = 6x
-   Critical points: x = 1 (relative min), x = -1 (relative max)
-*/
 void second_derivative_test(void) {
     printf("=== Second Derivative Test for Relative Extrema ===\n");
     printf("f(x) = x^3 - 3x\n");
@@ -285,20 +259,11 @@ void second_derivative_test(void) {
     printf("Critical point x = -1.0 : f''(-1) = -6.0 < 0 → Relative maximum\n");
 }
 
-/* Right circular cylinder inscribed in sphere of radius R.
-   Maximize surface area A (or volume V) subject to r^2 + (h/2)^2 = R^2.
-   Let y = h (height). Then r = sqrt(R^2 - (y/2)^2).
-   For volume V = pi * r^2 * y = pi * (R^2 - y^2/4) * y
-   dV/dy = pi * (R^2 - 3*y^2/4) = 0.ext
-   yields critical height y = 2*R / sqrt(3).ext
-   radius r = R * sqrt(2/3).ext
-   max volume V = (4/3)*pi*R^3 / (3*sqrt(3)).ext
-*/
 void cylinder_inscribed_critical(double R) {
     if (R <= 0) return;
-    double y_crit = 2.0 * R / sqrt(3.0);          /* dA/dY=0 or dV/dy=0 critical # y.ext */
-    double r_crit = R * sqrt(2.0 / 3.0);           /* corresponding radius.ext */
-    double V_max  = M_PI * r_crit * r_crit * y_crit; /* maximum volume.ext */
+    double y_crit = 2.0 * R / sqrt(3.0);
+    double r_crit = R * sqrt(2.0 / 3.0);
+    double V_max  = M_PI * r_crit * r_crit * y_crit;
     printf("Sphere R = %.4f\n", R);
     printf("Critical height y = %.4f.ext\n", y_crit);
     printf("Critical radius r = %.4f.ext\n", r_crit);
@@ -313,13 +278,8 @@ void demo(void) {
     printf("top:    %s\n", t);
     printf("bottom: %s\n", b);
     free(t); free(b);
-
-    /* If the enabler is set, allow the user to choose whether to execute */
     if (relative_extrema_enabler) {
-        char choice;
-        printf("Relative extrema function is enabled. Execute second derivative test? (y/n): ");
-        /* scanf(" %c", &choice); if (choice == 'y' || choice == 'Y') second_derivative_test(); */
-        cylinder_inscribed_critical(5.0); /* example R = 5.ext */
+        cylinder_inscribed_critical(5.0);
     }
 }
   </pre>
@@ -367,7 +327,6 @@ void demo(void) {
   <label>Sphere radius R: <input type="range" id="cylR" min="1" max="20" step="0.1" value="5" style="width:200px;"> <span id="cylRval">5.0</span></label>
   <div id="cylDims" style="margin-top:0.6rem; font-family:monospace; font-size:0.95rem;"></div>
   <p style="font-size:0.8rem; opacity:0.8;">Drag the slider to move the critical dimensions (gambit-style controlled volume).</p>
-
   <div style="margin-top:1rem; text-align:center;">
     <canvas id="sphereCylCanvas" width="640" height="420" style="background:#1c1f26; border:2px solid #333; border-radius:8px; max-width:100%; cursor:crosshair;"></canvas>
     <div style="margin-top:0.5rem;">
@@ -377,7 +336,6 @@ void demo(void) {
       <button id="zoomCriticalBtn">Zoom Critical Area</button>
       <span id="zoomInfo" style="margin-left:1rem; font-size:0.85rem; opacity:0.8;">Zoom: 1.0×</span>
     </div>
-    <p style="font-size:0.75rem; opacity:0.7; margin-top:0.4rem;">Cross-section: sphere (circle) with inscribed cylinder (rectangle). Wheel or buttons to zoom; “Zoom Critical Area” focuses on the maximum-volume cylinder.</p>
   </div>
 </section>
 
@@ -426,7 +384,6 @@ void demo(void) {
 </section>
 
 <script>
-/* ========== VERTEX RULE — cylindrical surface + word count → Google search button ========== */
 function wordCount(text) {
   return ((text || '').match(/\S+/g) || []).length;
 }
@@ -434,7 +391,6 @@ function wordCount(text) {
 function cylinderFromBox(el) {
   const w = el.offsetWidth || el.clientWidth || 180;
   const h = el.offsetHeight || el.clientHeight || 80;
-  // Circular base sized so circumference ≈ text-box width
   const r = w / (2 * Math.PI);
   const lateral = 2 * Math.PI * r * h;
   const bases = 2 * Math.PI * r * r;
@@ -448,31 +404,23 @@ function applyVertexRule(el, extraQuery) {
   const text = (el.value !== undefined ? el.value : el.textContent) || '';
   const words = wordCount(text);
   const cyl = cylinderFromBox(el);
-  // Vertex rule: button appears if the point/box has searchable content
-  // (words > 0) and the cylindrical surface can “fit” the text-box area
   if (words < 1) return;
-
   const btn = document.createElement('button');
   btn.className = 'google-search-btn';
   btn.type = 'button';
   btn.textContent = 'G Search';
-  btn.title = `Vertex rule: ${words} words · cylinder SA ≈ ${cyl.totalSA} (r=${cyl.r}, h=${cyl.h}) · box area ${cyl.boxArea}`;
-
+  btn.title = `Vertex rule: ${words} words · cylinder SA ≈ ${cyl.totalSA}`;
   const info = document.createElement('span');
   info.className = 'vertex-info';
   info.textContent = `(${words}w · SA ${cyl.totalSA})`;
-
   btn.onclick = (e) => {
     e.preventDefault();
     e.stopPropagation();
     let q = extraQuery || text.trim().slice(0, 120);
     q = q.replace(/\s+/g, ' ').trim();
     if (!q) q = 'critical point calculus';
-    const url = 'https://www.google.com/search?q=' + encodeURIComponent(q);
-    window.open(url, '_blank');
+    window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank');
   };
-
-  // Place button after the element (or inside if block)
   if (el.nextSibling) {
     el.parentNode.insertBefore(btn, el.nextSibling);
     el.parentNode.insertBefore(info, btn.nextSibling);
@@ -484,19 +432,7 @@ function applyVertexRule(el, extraQuery) {
 }
 
 function applyVertexRuleToAllTextBoxes() {
-  // Any text box / content area that can hold words
-  const selectors = [
-    '#input',
-    '#phpOutput',
-    '#clinchResult',
-    '#modResult',
-    '#demoOutput',
-    '#wikiInfo',
-    '#wikiProduct',
-    '.evt-statement',
-    '.tabular-box',
-    '#log'
-  ];
+  const selectors = ['#input','#phpOutput','#clinchResult','#modResult','#demoOutput','#wikiInfo','#wikiProduct','.evt-statement','.tabular-box','#log'];
   selectors.forEach(sel => {
     document.querySelectorAll(sel).forEach(el => {
       if (!el.dataset.vertexApplied) applyVertexRule(el);
@@ -504,14 +440,11 @@ function applyVertexRuleToAllTextBoxes() {
   });
 }
 
-/* ========== BI-FOLD EVT — 3 Critical Points ========== */
 const evtCanvas = document.getElementById('evtCanvas');
 const evtCtx = evtCanvas.getContext('2d');
 const tabularBody = document.getElementById('tabularBody');
 const scaleSlider = document.getElementById('scaleSlider');
-const critMarkers = document.getElementById('critMarkers');
 
-// Three critical points: {x, y, turn (sign of f''), scale}
 let crits = [
   { x: -1.5, y: 2.2, turn: -1, scale: 1.0 },
   { x: 0.0,  y: -1.8, turn: 1,  scale: 1.0 },
@@ -525,10 +458,7 @@ function toEvtY(y) { return evtCanvas.height - ((y + 4) / 8) * evtCanvas.height;
 function fromEvtX(px) { return (px / evtCanvas.width) * 6 - 3; }
 function fromEvtY(py) { return ((evtCanvas.height - py) / evtCanvas.height) * 8 - 4; }
 
-// Build a smooth curve through the critical points using a simple piecewise approach + local quadratics
 function fEvt(x) {
-  // Approximate with a degree-4 style that has critical points near the given x's
-  // Local influence from each critical point
   let val = 0;
   crits.forEach(c => {
     const dx = x - c.x;
@@ -541,8 +471,6 @@ function fEvt(x) {
 function drawEvt() {
   const w = evtCanvas.width, h = evtCanvas.height;
   evtCtx.clearRect(0, 0, w, h);
-
-  // axes
   evtCtx.strokeStyle = '#333';
   evtCtx.lineWidth = 1;
   evtCtx.beginPath();
@@ -551,21 +479,16 @@ function drawEvt() {
   evtCtx.moveTo(toEvtX(0), 0);
   evtCtx.lineTo(toEvtX(0), h);
   evtCtx.stroke();
-
-  // interval [a,b] markers
   evtCtx.fillStyle = '#ffbe0b';
   evtCtx.font = '12px system-ui';
   evtCtx.fillText('a', toEvtX(-2.2), toEvtY(0) + 16);
   evtCtx.fillText('b', toEvtX(2.2), toEvtY(0) + 16);
-
-  // curve with opacity segments based on tabular |f''|
   evtCtx.lineWidth = 3;
   for (let i = 0; i < 200; i++) {
     const x1 = -3 + (i / 200) * 6;
     const x2 = -3 + ((i + 1) / 200) * 6;
     const y1 = fEvt(x1);
     const y2 = fEvt(x2);
-    // opacity from nearest critical's |turn * scale|
     let nearest = crits.reduce((best, c) => Math.abs(x1 - c.x) < Math.abs(x1 - best.x) ? c : best, crits[0]);
     const op = 0.35 + 0.65 * (1 - Math.min(1, Math.abs(nearest.turn * nearest.scale) * 0.4));
     evtCtx.strokeStyle = `rgba(58, 134, 255, ${op})`;
@@ -574,8 +497,6 @@ function drawEvt() {
     evtCtx.lineTo(toEvtX(x2), toEvtY(y2));
     evtCtx.stroke();
   }
-
-  // critical points
   crits.forEach((c, i) => {
     const px = toEvtX(c.x), py = toEvtY(c.y * globalScale * 0.6 + fEvt(c.x) * 0.4);
     evtCtx.fillStyle = c.turn > 0 ? '#06d6a0' : '#ff006e';
@@ -600,20 +521,17 @@ function updateTabular() {
     const op = (0.35 + 0.65 * (1 - Math.min(1, Math.abs(c.turn * c.scale) * 0.4))).toFixed(2);
     const tr = document.createElement('tr');
     tr.innerHTML = `<td>c${i+1}</td><td>${c.x.toFixed(2)}</td><td>${fval}</td><td>${f2}</td><td>${type}</td><td>${op}</td>`;
-    // Vertex rule on each critical point: Google search button
     const td = document.createElement('td');
     const btn = document.createElement('button');
     btn.className = 'google-search-btn';
     btn.type = 'button';
     btn.textContent = 'G';
-    const q = `critical point c${i+1} x=${c.x.toFixed(2)} f(x)=${fval} ${type} Extreme Value Theorem`;
-    btn.title = `Vertex rule search: ${q}`;
+    const q = `critical point c${i+1} x=${c.x.toFixed(2)} f(x)=${fval} ${type}`;
     btn.onclick = () => window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank');
     td.appendChild(btn);
     tr.appendChild(td);
     tabularBody.appendChild(tr);
   });
-  // Update header if needed
   const headerRow = document.querySelector('#tabularTable thead tr');
   if (headerRow && headerRow.children.length === 6) {
     const th = document.createElement('th');
@@ -623,7 +541,6 @@ function updateTabular() {
   drawEvt();
 }
 
-// Draggable critical points (turn by click, scale by vertical drag)
 evtCanvas.addEventListener('mousedown', e => {
   const rect = evtCanvas.getBoundingClientRect();
   const mx = (e.clientX - rect.left) * (evtCanvas.width / rect.width);
@@ -652,7 +569,7 @@ evtCanvas.addEventListener('click', e => {
   crits.forEach((c, i) => {
     const px = toEvtX(c.x), py = toEvtY(c.y * globalScale * 0.6);
     if (Math.hypot(mx - px, my - py) < 16) {
-      c.turn *= -1; // turn = flip local min/max
+      c.turn *= -1;
       updateTabular();
     }
   });
@@ -673,7 +590,6 @@ document.getElementById('resetCrits').onclick = () => {
   updateTabular();
 };
 
-// Resize canvas to panel
 function resizeEvt() {
   const panel = evtCanvas.parentElement;
   evtCanvas.width = panel.clientWidth;
@@ -683,7 +599,6 @@ function resizeEvt() {
 window.addEventListener('resize', resizeEvt);
 setTimeout(resizeEvt, 100);
 
-/* ========== Rolle’s Theorem + overlay function + live SD analysis ========== */
 const rCanvas = document.getElementById('rolleGraph');
 const rCtx = rCanvas.getContext('2d');
 const pinkLine = document.getElementById('pinkLine');
@@ -701,7 +616,7 @@ let rAnimT = 0;
 let rAnimating = true;
 let useCubic = false;
 let showOverlay = true;
-let currentC = 1.0; // for live analysis
+let currentC = 1.0;
 
 function toCanvasX(x) { return ((x + 1) / 5) * rCanvas.width; }
 function toCanvasY(y) { return rCanvas.height - ((y + 20) / 40) * rCanvas.height; }
@@ -710,7 +625,6 @@ function fromCanvasX(px) { return (px / rCanvas.width) * 5 - 1; }
 function fQuad(x) { return -Math.pow(x - 1, 2) + 3; }
 function fCubic(x) { return Math.pow(x, 3) - 12 * x; }
 
-// Overlay function
 function yOverlay(x) {
   if (Math.abs(x - 2) < 0.05) return NaN;
   return x + 2 + 4 / (x - 2);
@@ -744,6 +658,7 @@ function updateLiveSD() {
 }
 
 function drawRolle() {
+  if (!rCtx || !rCanvas) return;
   rCtx.clearRect(0, 0, rCanvas.width, rCanvas.height);
 
   rCtx.strokeStyle = '#444';
@@ -755,90 +670,56 @@ function drawRolle() {
   rCtx.lineTo(toCanvasX(0), rCanvas.height);
   rCtx.stroke();
 
-  if (!useCubic) {
-    rCtx.strokeStyle = '#3a86ff';
-    rCtx.lineWidth = 3;
-    rCtx.beginPath();
-    for (let x = -1.5; x <= 3.5; x += 0.02) {
-      const px = toCanvasX(x), py = toCanvasY(fQuad(x));
-      if (x === -1.5) rCtx.moveTo(px, py); else rCtx.lineTo(px, py);
-    }
-    rCtx.stroke();
-
-    const xB = 0, xA = 2;
-    rCtx.strokeStyle = '#ffbe0b'; rCtx.lineWidth = 4; rCtx.setLineDash([8, 6]);
-    rCtx.beginPath();
-    rCtx.moveTo(toCanvasX(xB), toCanvasY(fQuad(xB)));
-    rCtx.lineTo(toCanvasX(xA), toCanvasY(fQuad(xA)));
-    rCtx.stroke(); rCtx.setLineDash([]);
-
-    rCtx.fillStyle = '#ffbe0b'; rCtx.font = 'bold 18px system-ui';
-    rCtx.fillText('B53', toCanvasX(xB) - 36, toCanvasY(fQuad(xB)) - 12);
-    rCtx.fillText('A44', toCanvasX(xA) + 8, toCanvasY(fQuad(xA)) - 12);
-
-    const c = 1, pcx = toCanvasX(c), pcy = toCanvasY(fQuad(c));
-    rCtx.strokeStyle = '#06d6a0'; rCtx.lineWidth = 2;
-    rCtx.beginPath(); rCtx.moveTo(pcx - 60, pcy); rCtx.lineTo(pcx + 60, pcy); rCtx.stroke();
-    rCtx.fillStyle = '#ff006e'; rCtx.beginPath(); rCtx.arc(pcx, pcy, 7, 0, Math.PI * 2); rCtx.fill();
-    rCtx.fillStyle = '#ff6ec7'; rCtx.font = 'bold 16px system-ui';
-    rCtx.fillText('c  (f′(c)=0)', pcx + 10, pcy - 14);
-
-  } else {
-    rCtx.strokeStyle = '#3a86ff';
-    rCtx.lineWidth = 3;
-    rCtx.beginPath();
-    for (let x = -0.5; x <= 4; x += 0.02) {
-      const px = toCanvasX(x), py = toCanvasY(fCubic(x));
-      if (x === -0.5) rCtx.moveTo(px, py); else rCtx.lineTo(px, py);
-    }
-    rCtx.stroke();
-
-    const xLeft = 0, xRight = 2 * Math.sqrt(3);
-    rCtx.strokeStyle = '#ffbe0b'; rCtx.lineWidth = 4; rCtx.setLineDash([8, 6]);
-    rCtx.beginPath();
-    rCtx.moveTo(toCanvasX(xLeft), toCanvasY(fCubic(xLeft)));
-    rCtx.lineTo(toCanvasX(xRight), toCanvasY(fCubic(xRight)));
-    rCtx.stroke(); rCtx.setLineDash([]);
-
-    rCtx.fillStyle = '#ffbe0b'; rCtx.font = 'bold 18px system-ui';
-    rCtx.fillText('0', toCanvasX(xLeft) - 14, toCanvasY(0) - 12);
-    rCtx.fillText('2√3', toCanvasX(xRight) + 6, toCanvasY(0) - 12);
-
-    const c = 2, pcx = toCanvasX(c), pcy = toCanvasY(-16);
-    rCtx.strokeStyle = '#06d6a0'; rCtx.lineWidth = 2;
-    rCtx.beginPath(); rCtx.moveTo(pcx - 70, pcy); rCtx.lineTo(pcx + 70, pcy); rCtx.stroke();
-    rCtx.fillStyle = '#ff006e'; rCtx.beginPath(); rCtx.arc(pcx, pcy, 7, 0, Math.PI * 2); rCtx.fill();
-    rCtx.fillStyle = '#ff6ec7'; rCtx.font = 'bold 16px system-ui';
-    rCtx.fillText('x₀ = 2   (y = −16)', pcx + 10, pcy - 14);
+  rCtx.strokeStyle = '#3a86ff';
+  rCtx.lineWidth = 3;
+  rCtx.beginPath();
+  let baseStarted = false;
+  for (let x = -1.5; x <= 4.0; x += 0.02) {
+    const y = useCubic ? fCubic(x) : fQuad(x);
+    const px = toCanvasX(x), py = toCanvasY(y);
+    if (!baseStarted) { rCtx.moveTo(px, py); baseStarted = true; }
+    else rCtx.lineTo(px, py);
   }
+  rCtx.stroke();
 
-  // Overlay function (pink)
   if (showOverlay) {
     rCtx.strokeStyle = '#ff6ec7';
     rCtx.lineWidth = 2.5;
-    rCtx.setLineDash([]);
     rCtx.beginPath();
-    let started = false;
+    let ovStarted = false;
     for (let x = -1.2; x <= 4.2; x += 0.02) {
-      if (Math.abs(x - 2) < 0.08) { started = false; continue; }
-      const y = yOverlay(x);
-      if (isNaN(y) || Math.abs(y) > 25) { started = false; continue; }
+      if (Math.abs(x - 2) < 0.12) { ovStarted = false; continue; }
+      let y = yOverlay(x);
+      if (isNaN(y)) { ovStarted = false; continue; }
+      y = Math.max(-18, Math.min(18, y));
       const px = toCanvasX(x), py = toCanvasY(y);
-      if (!started) { rCtx.moveTo(px, py); started = true; }
+      if (!ovStarted) { rCtx.moveTo(px, py); ovStarted = true; }
       else rCtx.lineTo(px, py);
     }
     rCtx.stroke();
     rCtx.fillStyle = '#ff6ec7';
-    rCtx.font = '12px system-ui';
-    rCtx.fillText('y = x+2+4/(x−2)', 12, 20);
+    rCtx.font = 'bold 13px system-ui';
+    rCtx.fillText('overlay: y = x+2+4/(x−2)', 14, 22);
   }
+
+  const cMark = useCubic ? 2 : 1;
+  const yMark = useCubic ? -16 : fQuad(1);
+  const pcx = toCanvasX(cMark), pcy = toCanvasY(yMark);
+  rCtx.fillStyle = '#ff006e';
+  rCtx.beginPath();
+  rCtx.arc(pcx, pcy, 8, 0, Math.PI * 2);
+  rCtx.fill();
+  rCtx.strokeStyle = '#fff';
+  rCtx.lineWidth = 2;
+  rCtx.stroke();
 
   if (rAnimating) {
     const pulse = 7 + 3 * Math.sin(rAnimT);
-    const cX = useCubic ? toCanvasX(2) : toCanvasX(1);
-    const cY = useCubic ? toCanvasY(-16) : toCanvasY(fQuad(1));
-    rCtx.strokeStyle = 'rgba(255,0,110,0.6)'; rCtx.lineWidth = 2;
-    rCtx.beginPath(); rCtx.arc(cX, cY, pulse, 0, Math.PI * 2); rCtx.stroke();
+    rCtx.strokeStyle = 'rgba(255,0,110,0.6)';
+    rCtx.lineWidth = 2;
+    rCtx.beginPath();
+    rCtx.arc(pcx, pcy, pulse, 0, Math.PI * 2);
+    rCtx.stroke();
   }
 
   updateLiveSD();
@@ -869,7 +750,6 @@ document.getElementById('rReset').onclick = () => { rAnimT = 0; rAnimating = tru
 document.getElementById('toggleOverlay').onclick = () => { showOverlay = !showOverlay; };
 pinkLine.onclick = () => setRVersion((rCurrent + 1) % 3);
 
-// Interactive: click/drag on canvas updates currentC for analysis
 rCanvas.addEventListener('mousemove', e => {
   const rect = rCanvas.getBoundingClientRect();
   const mx = (e.clientX - rect.left) * (rCanvas.width / rect.width);
@@ -880,12 +760,12 @@ rCanvas.addEventListener('mousemove', e => {
 
 function rLoop() {
   rAnimT += 0.08;
-  drawRolle();
+  try { drawRolle(); } catch (e) { console.error('drawRolle', e); }
   requestAnimationFrame(rLoop);
 }
+setTimeout(() => { try { drawRolle(); } catch (e) {} }, 50);
 rLoop();
 
-/* ========== rest of original logic (fixed) ========== */
 function clinchesZeros(src) {
   const op_token = '$';
   let dst = '';
@@ -909,12 +789,8 @@ function phpAnalysis(productId) {
   return {
     sequence: seq,
     analysis: `<?php
-// Manual PHP analysis activated by PRODUCT id ${productId}
 $op_token = '$';
 $raw = "${seq}";
-// zero sequence length: ${seq.length}
-// zeros: ${(seq.match(/0/g) || []).length}
-// dollars: ${(seq.match(/\$/g) || []).length}
 ?>`
   };
 }
@@ -936,8 +812,7 @@ function createImageCallback(termSequence) {
     event.preventDefault();
     const clean = onlyLettersAndNumbers(termSequence);
     if (!clean) return;
-    const query = encodeURIComponent(clean);
-    window.open(`https://www.google.com/search?tbm=isch&q=${query}`, '_blank');
+    window.open(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(clean)}`, '_blank');
   };
 }
 
@@ -945,28 +820,22 @@ function grabAndAppendOverlay(letterNum) {
   const letter = letterNum.charAt(0);
   const num = parseInt(letterNum.slice(1), 10) || 1;
   const overlay = document.getElementById('codeOverlay');
-
   const modifiedLoop = `    for (int i = 0; src[i] && j < MAX-${num % 5 + 1}; i++) {
         if (src[i] == '${letter}') {
             dst[j++] = '${letter}';
             dst[j++] = '*';`;
-
   overlay.textContent = modifiedLoop;
   overlay.classList.add('active');
-
   const demoTop = letter + '0' + (num % 10) + '$' + letter.toLowerCase();
   const demoBottom = '0$' + num + letter;
   const topResult = clinchesZeros(demoTop);
   const bottomResult = clinchesZeros(demoBottom);
-
   document.getElementById('demoOutput').innerHTML = `top:    ${topResult}<br>bottom: ${bottomResult}`;
-
   const seqBind = document.getElementById('seqBind');
   const termSequence = topResult + bottomResult + letterNum;
   const clean = onlyLettersAndNumbers(termSequence);
   seqBind.onclick = createImageCallback(termSequence);
   seqBind.textContent = clean || '—';
-
   return { modifiedLoop, demoTop, demoBottom, termSequence };
 }
 
@@ -1022,7 +891,7 @@ function tick() {
       addLog('<span class="id-word">SYSTEM</span>: Fuel active.');
       fetchAndLearn();
     } else {
-      addLog('<span class="id-word">SYSTEM</span>: Resting. Page continues normally.');
+      addLog('<span class="id-word">SYSTEM</span>: Resting.');
     }
   }
   if (fuelActive && Math.random() < 0.05) selfTalk();
@@ -1084,19 +953,13 @@ document.getElementById('runDemoBtn').onclick = () => {
   const top = clinchesZeros('010$10');
   const bottom = clinchesZeros('0$1001');
   let output = `top:    ${top}<br>bottom: ${bottom}`;
-
-  const execute = confirm("Relative extrema function is enabled.\nExecute the second derivative test for relative extrema?");
+  const execute = confirm("Relative extrema function is enabled.\nExecute the second derivative test?");
   if (execute) {
-    output += `<br><br><strong>=== Second Derivative Test for Relative Extrema ===</strong><br>`;
+    output += `<br><br><strong>=== Second Derivative Test ===</strong><br>`;
     output += `f(x) = x³ − 3x<br>`;
-    output += `Critical point x = 1.0 : f''(1) = 6 &gt; 0 → Relative minimum<br>`;
-    output += `Critical point x = −1.0 : f''(−1) = −6 &lt; 0 → Relative maximum`;
-    addLog('<span class="id-word">DEMO</span>: ran demo() + second derivative test (user chose yes)');
-  } else {
-    output += `<br><br>Relative extrema function not executed (user chose no).`;
-    addLog('<span class="id-word">DEMO</span>: ran demo() (user chose not to run extrema test)');
+    output += `x = 1.0 : f''(1) = 6 > 0 → Relative minimum<br>`;
+    output += `x = −1.0 : f''(−1) = −6 < 0 → Relative maximum`;
   }
-
   document.getElementById('demoOutput').innerHTML = output;
   lastClinch = top;
   const seqBind = document.getElementById('seqBind');
@@ -1109,24 +972,319 @@ document.getElementById('clinchBtn').onclick = async () => {
   let src = document.getElementById('input').value.trim();
   let productId = lastProductId;
   let title = 'manual';
-
   try {
     const wiki = await fetchWiki();
     productId = wiki.pageid;
     title = wiki.title;
     lastProductId = productId;
     wikiProduct.innerHTML = `Wikipedia: <a href="${wiki.url}" target="_blank">${title}</a> · <span class="product-id">PRODUCT id ${productId}</span>`;
-
     const php = phpAnalysis(productId);
     phpOutput.innerHTML = `<pre>${php.analysis}</pre><strong>Generated sequence:</strong> ${php.sequence}`;
-
     if (!src || src === '010$10') src = php.sequence;
-
     lastLetterNum = letterNumberCombo(productId);
     letterNumHover.textContent = lastLetterNum;
     letterNumHover.classList.add('has-data');
-    letterNumHover.title = `Open "${lastLetterNum}" + Category:Letter–number combination disambiguation on Google`;
-
     const overlayResult = grabAndAppendOverlay(lastLetterNum);
-    addLog(`<span class="id-word">OVERLAY</span>: stroke cover-change for <strong>${lastLetterNum}</strong> → seq "${onlyLettersAndNumbers(overlayResult.termSequence)}"`);
-    addLog(
+    addLog(`<span class="id-word">OVERLAY</span>: ${lastLetterNum}`);
+  } catch (e) {
+    phpOutput.textContent = 'PHP analysis failed: ' + e.message;
+    if (!src) src = '010$10';
+  }
+  lastClinch = clinchesZeros(src);
+  document.getElementById('clinchResult').innerHTML = `<strong>Clenched:</strong> ${lastClinch}`;
+  learned.push({ word: 'user-clinch', line: lastClinch, title, product: productId, letterNum: lastLetterNum, ts: Date.now() });
+  learnedCount.textContent = learned.length;
+  if (fuelActive) selfTalk(title);
+  setTimeout(applyVertexRuleToAllTextBoxes, 100);
+};
+
+document.getElementById('applyMod').onclick = () => {
+  const mode = parseInt(document.getElementById('modSelect').value, 10);
+  let result = lastClinch || '(no clinch yet)';
+  if (mode === 0) result = 'nebula-filter: ' + result.replace(/0\*/g, '0~');
+  else if (mode === 1) result = 'quantum-super: ' + result.toUpperCase();
+  else if (mode === 2) result = 'vortex-spin: ' + result.split('').reverse().join('');
+  else if (mode === 3) result = 'eclipse-mask: ' + result.replace(/\$/g, '[OP]');
+  else if (mode === 4) result = 'plasma-heat: ' + result + ' *' + learned.length;
+  else if (mode === 5) result = 'horizon-limit: ' + result.slice(0, 20);
+  else if (mode === 6) result = 'cascade-flow: ' + result.replace(/0/g, '00');
+  else if (mode === 7) result = 'aether-float: ' + result.split('*').join(' * ');
+  else if (mode === 8) result = 'rift-break: ' + result.replace(/./g, c => c === '0' ? '0*' : c);
+  else if (mode === 9) result = 'pulsar-beat: ' + result + ' | learned:' + learned.length;
+  document.getElementById('modResult').innerHTML = `<strong>${randomWords[mode]} mode:</strong> ${result}`;
+};
+
+document.getElementById('forceFetch').onclick = fetchAndLearn;
+
+addLog('<span class="id-word">SYSTEM</span>: Ready.');
+updateTabular();
+setTimeout(applyVertexRuleToAllTextBoxes, 300);
+
+const cylR = document.getElementById('cylR');
+const cylRval = document.getElementById('cylRval');
+const cylDims = document.getElementById('cylDims');
+const sphereCanvas = document.getElementById('sphereCylCanvas');
+const sphereCtx = sphereCanvas ? sphereCanvas.getContext('2d') : null;
+const zoomInfo = document.getElementById('zoomInfo');
+
+let zoomLevel = 1.0;
+let panX = 0, panY = 0;
+
+function updateCylinder() {
+  if (!cylR) return;
+  const R = parseFloat(cylR.value);
+  cylRval.textContent = R.toFixed(1);
+  const y = 2 * R / Math.sqrt(3);
+  const r = R * Math.sqrt(2/3);
+  const V = Math.PI * r * r * y;
+  cylDims.innerHTML =
+    `Critical height y = ${y.toFixed(4)} .ext<br>` +
+    `Critical radius r = ${r.toFixed(4)} .ext<br>` +
+    `Max volume V = ${V.toFixed(4)} .ext<br>` +
+    `Sphere radius R = ${R.toFixed(4)}`;
+  drawSphereCylinder(R, r, y);
+}
+
+function drawSphereCylinder(R, r, y) {
+  if (!sphereCtx) return;
+  const w = sphereCanvas.width, h = sphereCanvas.height;
+  sphereCtx.clearRect(0, 0, w, h);
+  sphereCtx.save();
+  sphereCtx.translate(w/2 + panX, h/2 + panY);
+  sphereCtx.scale(zoomLevel, zoomLevel);
+  const scale = 18;
+  sphereCtx.strokeStyle = '#3a86ff';
+  sphereCtx.lineWidth = 3 / zoomLevel;
+  sphereCtx.beginPath();
+  sphereCtx.arc(0, 0, R * scale, 0, Math.PI * 2);
+  sphereCtx.stroke();
+  sphereCtx.fillStyle = 'rgba(58,134,255,0.08)';
+  sphereCtx.fill();
+  const halfY = (y / 2) * scale;
+  const rad = r * scale;
+  sphereCtx.strokeStyle = '#ffbe0b';
+  sphereCtx.lineWidth = 2.5 / zoomLevel;
+  sphereCtx.fillStyle = 'rgba(255,190,11,0.25)';
+  sphereCtx.beginPath();
+  sphereCtx.rect(-rad, -halfY, 2 * rad, y * scale);
+  sphereCtx.fill();
+  sphereCtx.stroke();
+  sphereCtx.restore();
+  if (zoomInfo) zoomInfo.textContent = `Zoom: ${zoomLevel.toFixed(1)}×`;
+}
+
+function setZoom(z) {
+  zoomLevel = Math.max(0.4, Math.min(4.0, z));
+  updateCylinder();
+}
+document.getElementById('zoomInBtn').onclick = () => setZoom(zoomLevel * 1.3);
+document.getElementById('zoomOutBtn').onclick = () => setZoom(zoomLevel / 1.3);
+document.getElementById('zoomResetBtn').onclick = () => { zoomLevel = 1; panX = 0; panY = 0; updateCylinder(); };
+document.getElementById('zoomCriticalBtn').onclick = () => { zoomLevel = 2.2; panX = 0; panY = 0; updateCylinder(); };
+
+if (sphereCanvas) {
+  sphereCanvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    setZoom(zoomLevel * delta);
+  }, { passive: false });
+}
+
+if (cylR) {
+  cylR.oninput = updateCylinder;
+  updateCylinder();
+}
+
+const asympCanvas = document.getElementById('asympCanvas');
+const asympCtx = asympCanvas ? asympCanvas.getContext('2d') : null;
+const asympInfo = document.getElementById('asympInfo');
+let x0 = 1.5;
+let draggingAsymp = false;
+
+function fAsymp(x) {
+  if (Math.abs(x + 1) < 0.05) return 0;
+  return (2 * x + 1) / (x + 1);
+}
+function H(x) { return x - x0; }
+function toAsympX(x) { return ((x + 4) / 8) * asympCanvas.width; }
+function toAsympY(y) { return asympCanvas.height - ((y + 1) / 6) * asympCanvas.height; }
+function fromAsympX(px) { return (px / asympCanvas.width) * 8 - 4; }
+
+function drawAsymp() {
+  if (!asympCtx) return;
+  const w = asympCanvas.width, h = asympCanvas.height;
+  asympCtx.clearRect(0, 0, w, h);
+  asympCtx.strokeStyle = '#444';
+  asympCtx.lineWidth = 1;
+  asympCtx.beginPath();
+  asympCtx.moveTo(0, toAsympY(0));
+  asympCtx.lineTo(w, toAsympY(0));
+  asympCtx.moveTo(toAsympX(0), 0);
+  asympCtx.lineTo(toAsympX(0), h);
+  asympCtx.stroke();
+  asympCtx.strokeStyle = '#06d6a0';
+  asympCtx.setLineDash([6, 4]);
+  asympCtx.lineWidth = 2;
+  asympCtx.beginPath();
+  asympCtx.moveTo(0, toAsympY(2));
+  asympCtx.lineTo(w, toAsympY(2));
+  asympCtx.stroke();
+  asympCtx.setLineDash([]);
+  asympCtx.fillStyle = '#06d6a0';
+  asympCtx.font = '12px system-ui';
+  asympCtx.fillText('y = 2  (horizontal asymptote)', 12, toAsympY(2) - 8);
+  asympCtx.strokeStyle = '#3a86ff';
+  asympCtx.lineWidth = 2.5;
+  asympCtx.beginPath();
+  let started = false;
+  for (let px = 0; px < w; px += 2) {
+    const x = fromAsympX(px);
+    if (Math.abs(x + 1) < 0.08) { started = false; continue; }
+    const y = fAsymp(x);
+    const py = toAsympY(y);
+    if (!started) { asympCtx.moveTo(px, py); started = true; }
+    else asympCtx.lineTo(px, py);
+  }
+  asympCtx.stroke();
+  const px0 = toAsympX(x0);
+  asympCtx.strokeStyle = '#ff006e';
+  asympCtx.lineWidth = 3;
+  asympCtx.beginPath();
+  asympCtx.moveTo(px0, 0);
+  asympCtx.lineTo(px0, h);
+  asympCtx.stroke();
+  if (asympInfo) {
+    asympInfo.innerHTML = `Separator x₀ = ${x0.toFixed(3)} · H(x₀) = ${H(x0).toFixed(4)}`;
+  }
+}
+
+if (asympCanvas) {
+  asympCanvas.addEventListener('mousedown', e => {
+    const rect = asympCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (asympCanvas.width / rect.width);
+    const px0 = toAsympX(x0);
+    if (Math.abs(mx - px0) < 12) draggingAsymp = true;
+  });
+  window.addEventListener('mousemove', e => {
+    if (!draggingAsymp) return;
+    const rect = asympCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (asympCanvas.width / rect.width);
+    x0 = fromAsympX(mx);
+    x0 = Math.max(-3.5, Math.min(3.5, x0));
+    drawAsymp();
+  });
+  window.addEventListener('mouseup', () => { draggingAsymp = false; });
+  drawAsymp();
+}
+
+const sdCanvas = document.getElementById('sdTestCanvas');
+const sdCtx = sdCanvas ? sdCanvas.getContext('2d') : null;
+const sdInfo = document.getElementById('sdTestInfo');
+const unitScaleSel = document.getElementById('unitScale');
+let sdAnimating = false;
+let sdAnimT = 0;
+
+function fSD(x) { return Math.pow(x, 3) - 3 * x; }
+function fSD2(x) { return 6 * x; }
+function fAsympRight(x) {
+  if (x < 0) return fSD(x);
+  return 2 + 1.5 * Math.exp(-0.4 * x);
+}
+function toSDX(x) { return ((x + 3) / 6) * sdCanvas.width; }
+function toSDY(y) { return sdCanvas.height - ((y + 6) / 12) * sdCanvas.height; }
+function unitLabel() {
+  const s = unitScaleSel ? unitScaleSel.value : '1';
+  if (s === '1e-6') return 'μm';
+  if (s === '1e-9') return 'nm';
+  return '';
+}
+
+function drawSDTest(showAsympAnim = false) {
+  if (!sdCtx) return;
+  const w = sdCanvas.width, h = sdCanvas.height;
+  sdCtx.clearRect(0, 0, w, h);
+  const unit = unitLabel();
+  sdCtx.strokeStyle = '#444';
+  sdCtx.lineWidth = 1;
+  sdCtx.beginPath();
+  sdCtx.moveTo(0, toSDY(0));
+  sdCtx.lineTo(w, toSDY(0));
+  sdCtx.moveTo(toSDX(0), 0);
+  sdCtx.lineTo(toSDX(0), h);
+  sdCtx.stroke();
+  sdCtx.fillStyle = '#888';
+  sdCtx.font = '11px system-ui';
+  sdCtx.fillText(unit ? `x (${unit})` : 'x', w - 50, toSDY(0) + 16);
+  sdCtx.fillText(unit ? `y (${unit})` : 'y', toSDX(0) + 6, 14);
+  sdCtx.strokeStyle = '#3a86ff';
+  sdCtx.lineWidth = 2.5;
+  sdCtx.beginPath();
+  for (let x = -2.8; x <= 4.5; x += 0.02) {
+    const y = showAsympAnim ? fAsympRight(x) : fSD(x);
+    const px = toSDX(x), py = toSDY(y);
+    if (x === -2.8) sdCtx.moveTo(px, py);
+    else sdCtx.lineTo(px, py);
+  }
+  sdCtx.stroke();
+  if (!showAsympAnim) {
+    const critsSD = [
+      { x: -1, y: fSD(-1), f2: fSD2(-1), type: 'Relative maximum' },
+      { x:  1, y: fSD(1),  f2: fSD2(1),  type: 'Relative minimum' }
+    ];
+    critsSD.forEach(c => {
+      const px = toSDX(c.x), py = toSDY(c.y);
+      sdCtx.fillStyle = c.f2 < 0 ? '#ff006e' : '#06d6a0';
+      sdCtx.beginPath();
+      sdCtx.arc(px, py, 8, 0, Math.PI * 2);
+      sdCtx.fill();
+      sdCtx.strokeStyle = '#fff';
+      sdCtx.lineWidth = 2;
+      sdCtx.stroke();
+      sdCtx.fillStyle = '#fff';
+      sdCtx.font = 'bold 12px system-ui';
+      sdCtx.fillText(`(${c.x}, ${c.y})`, px + 10, py - 12);
+    });
+  }
+  if (showAsympAnim) {
+    const y0 = 2;
+    const progress = Math.min(1, sdAnimT / 60);
+    const rightX = 1.5 + progress * 3;
+    sdCtx.strokeStyle = '#06d6a0';
+    sdCtx.setLineDash([6, 4]);
+    sdCtx.lineWidth = 2;
+    sdCtx.beginPath();
+    sdCtx.moveTo(toSDX(0.5), toSDY(y0));
+    sdCtx.lineTo(toSDX(4.8), toSDY(y0));
+    sdCtx.stroke();
+    sdCtx.setLineDash([]);
+    sdCtx.fillStyle = '#06d6a0';
+    sdCtx.font = '12px system-ui';
+    sdCtx.fillText(`y = ${y0}  (horizontal asymptote on the right)`, toSDX(1.2), toSDY(y0) - 10);
+  }
+  if (sdInfo) {
+    const unitNote = unit ? ` (units: ${unit})` : '';
+    if (showAsympAnim) {
+      sdInfo.innerHTML = `<strong>Horizontal asymptote animation:</strong> lim x→∞ f(x) = 2 → y=2 is a horizontal asymptote on the right.${unitNote}`;
+    } else {
+      sdInfo.innerHTML = `<strong>Second Derivative Test:</strong> x=−1 max, x=1 min${unitNote}`;
+    }
+  }
+}
+
+function sdAnimLoop() {
+  if (!sdAnimating) return;
+  sdAnimT += 1;
+  drawSDTest(true);
+  if (sdAnimT < 90) requestAnimationFrame(sdAnimLoop);
+  else sdAnimating = false;
+}
+
+if (sdCanvas) {
+  drawSDTest(false);
+  document.getElementById('runSDTestBtn').onclick = () => { sdAnimating = false; sdAnimT = 0; drawSDTest(false); };
+  document.getElementById('animAsympBtn').onclick = () => { sdAnimating = true; sdAnimT = 0; sdAnimLoop(); };
+  if (unitScaleSel) unitScaleSel.onchange = () => drawSDTest(sdAnimating);
+}
+</script>
+</body>
+</html>
