@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>CONart — Minimal Animation Gallery + 3D Function + Movie</title>
+  <title>CONart — Minimal Animation Gallery + 3D Function + Movie + Limit Proof</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <style>
@@ -147,12 +147,42 @@
       75%  { transform: translate(1px, 1px); }
       100% { transform: translate(-1px, -1px); }
     }
+
+    /* Proof panel */
+    #proofPanel {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(0,0,0,0.75);
+      color: #9f9;
+      font-size: 11px;
+      padding: 8px;
+      border: 1px solid #3a3;
+      z-index: 15;
+      display: none;
+      pointer-events: none;
+      line-height: 1.35;
+    }
+
+    #thetaLabel {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #ff0;
+      font-size: 13px;
+      z-index: 12;
+      pointer-events: none;
+      text-shadow: 0 0 4px #000;
+      display: none;
+    }
   </style>
 </head>
 
 <body>
 
-  <h2>CONart — Minimal Animation Gallery + 3D Function + Movie</h2>
+  <h2>CONart — Minimal Animation Gallery + 3D Function + Movie + Limit Proof</h2>
 
   <button onclick="window.location.href='https://alienware51007-collab.github.io/AHOL/'">
     Back to AHOL
@@ -173,7 +203,7 @@
 
   <div id="gallery">
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23444' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg1%3C/text%3E%3C/svg%3E"
-         onclick="CONart('img1')" title="Spin">
+         onclick="CONart('img1')" title="Spin + Limit Proof">
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23355' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg2%3C/text%3E%3C/svg%3E"
          onclick="CONart('img2')" title="Pulse">
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23534' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg3%3C/text%3E%3C/svg%3E"
@@ -214,6 +244,8 @@
     <div id="formex-br" class="formex">7xy / e^(x² + y²)</div>
 
     <img id="artImage" src="" alt="">
+    <div id="thetaLabel">θ = A0B (manageable for img1 stock)</div>
+    <div id="proofPanel"></div>
   </div>
 
   <div id="canvasArea2">
@@ -423,6 +455,32 @@
       });
     }
 
+    // Proof content (geometric / squeeze-theorem style for sinθ/θ → 1)
+    const PROOF_TEXT = `
+<strong>Proof that lim<sub>θ→0</sub> (sin θ / θ) = 1</strong><br>
+Let θ = A0B (assigned manageable angle for img1 stock).<br>
+Consider unit circle, central angle θ (radians) small and positive.<br>
+• Area of triangle with sides 1,1 and included angle θ ≥ area of circular sector ≥ area of triangle with opposite side tan θ.<br>
+• (1/2) sin θ ≤ (1/2) θ ≤ (1/2) tan θ<br>
+• Divide by (1/2) sin θ (&gt; 0): 1 ≤ θ / sin θ ≤ 1 / cos θ<br>
+• Take reciprocals (reverse inequalities): cos θ ≤ sin θ / θ ≤ 1<br>
+• As θ → 0, cos θ → 1, so by squeeze theorem sin θ / θ → 1.<br>
+(Same result for θ → 0⁻ by evenness of the function.)
+    `.trim();
+
+    function showProof(show) {
+      const panel = document.getElementById("proofPanel");
+      const label = document.getElementById("thetaLabel");
+      if (show) {
+        panel.innerHTML = PROOF_TEXT;
+        panel.style.display = "block";
+        label.style.display = "block";
+      } else {
+        panel.style.display = "none";
+        label.style.display = "none";
+      }
+    }
+
     function CONart(id) {
       const art = document.getElementById("artImage");
       STD.clear();
@@ -436,12 +494,18 @@
       formexActive = false;
       activateFormexAnimation();
 
+      // Hide proof by default; show only for img1
+      showProof(false);
+
       const colors = { img1: "%23444", img2: "%23355", img3: "%23534" };
       art.src = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='${colors[id]}' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' fill='%23ccc' text-anchor='middle' dy='.3em' font-family='monospace' font-size='24'%3E${id}%3C/text%3E%3C/svg%3E`;
       art.style.transform = "none";
       art.style.animation = "none";
 
-      if (id === "img1") animateSpin(art);
+      if (id === "img1") {
+        animateSpin(art);
+        showProof(true);          // activate the limit proof for img1 stock
+      }
       if (id === "img2") animatePulse(art);
       if (id === "img3") animateSlide(art);
     }
