@@ -148,7 +148,6 @@
       100% { transform: translate(-1px, -1px); }
     }
 
-    /* Figure panel for the sector diagram (Fig. 1 / IMG1) */
     #proofPanel {
       position: absolute;
       bottom: 8px;
@@ -273,7 +272,198 @@
   </div>
 
   <script>
-    // ... all previous script remains exactly the same until the proof section ...
+    document.getElementById("azureBtn").onclick = () => {
+      const q = document.getElementById("searchBox").value.trim();
+      if (!q) return;
+      window.open("https://www.bing.com/images/search?q=" + encodeURIComponent(q), "_blank");
+    };
+
+    document.getElementById("loadImageBtn").onclick = () => {
+      let url = document.getElementById("imageUrl").value.trim();
+      if (!url) return;
+      if (url.startsWith("http://")) url = "https://" + url.slice(7);
+      else if (url.startsWith("//")) url = "https:" + url;
+
+      const art = document.getElementById("artImage");
+      const temp = new Image();
+      temp.crossOrigin = "anonymous";
+      temp.onload = () => {
+        art.style.animation = "none";
+        art.style.transform = "none";
+        art.src = url;
+        art.style.animation = "vibrate 0.2s infinite";
+      };
+      temp.onerror = () => alert("Could not load image.");
+      temp.src = url;
+    };
+
+    document.getElementById("blendBtn").onclick = async () => {
+      const art = document.getElementById("artImage");
+      if (!art.src || art.src === window.location.href || art.src.startsWith("data:image/svg")) {
+        alert("First load or select an image (this will be Image 1)");
+        return;
+      }
+      let url2 = document.getElementById("imageUrl").value.trim();
+      if (!url2) {
+        alert("Paste a second image URL in the box above");
+        return;
+      }
+      if (url2.startsWith("http://")) url2 = "https://" + url2.slice(7);
+      else if (url2.startsWith("//")) url2 = "https:" + url2;
+
+      try {
+        const img1 = await loadImage(art.src);
+        const img2 = await loadImage(url2);
+        const canvas = document.createElement("canvas");
+        canvas.width  = Math.max(img1.width, img2.width);
+        canvas.height = Math.max(img1.height, img2.height);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img1, 0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = "overlay";
+        ctx.globalAlpha = 0.7;
+        ctx.drawImage(img2, 0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+        ctx.filter = "contrast(1.25) saturate(1.4) hue-rotate(12deg)";
+        ctx.drawImage(canvas, 0, 0);
+        ctx.filter = "none";
+        art.style.animation = "none";
+        art.style.transform = "none";
+        art.src = canvas.toDataURL("image/png");
+        art.style.animation = "vibrate 0.2s infinite";
+      } catch (err) {
+        alert("Blend failed – try a different second image URL (CORS issues are common)");
+        console.error(err);
+      }
+    };
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload  = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    const STD = {
+      objects: [],
+      add(o){ this.objects.push(o); },
+      clear(){ this.objects = []; },
+      animate(){
+        for (const o of this.objects) if (o.update) o.update();
+        requestAnimationFrame(() => STD.animate());
+      }
+    };
+    requestAnimationFrame(() => STD.animate());
+
+    function searchTriple(n) {
+      const q = document.getElementById("url" + n).value.trim();
+      if (!q) return;
+      window.open("https://www.bing.com/images/search?q=" + encodeURIComponent(q), "_blank");
+    }
+
+    function loadTripleImage(n) {
+      let url = document.getElementById("url" + n).value.trim();
+      if (!url) return;
+      if (url.startsWith("http://")) url = "https://" + url.slice(7);
+      else if (url.startsWith("//")) url = "https:" + url;
+
+      const img = document.getElementById("box" + n);
+      const temp = new Image();
+      temp.crossOrigin = "anonymous";
+      temp.onload = () => {
+        img.src = url;
+        const layer = document.getElementById("layer" + n);
+        if (layer) layer.src = url;
+        updateMovieScenesFromTriple();
+      };
+      temp.onerror = () => alert("Could not load image for Box " + n);
+      temp.src = url;
+    }
+
+    let rotAngle = 0;
+
+    function renderFunction3D(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const step = 0.12;
+      const zScale = 70;
+      const cosA = Math.cos(rotAngle);
+      const sinA = Math.sin(rotAngle);
+
+      for (let x = -2; x <= 2; x += step) {
+        for (let y = -2; y <= 2; y += step) {
+          const f = (7 * x * y) / Math.exp(x * x + y * y);
+          const xr = x * cosA - y * sinA;
+          const yr = x * sinA + y * cosA;
+          const sx = cx + (xr - yr) * 38;
+          const sy = cy - f * zScale + (xr + yr) * 9;
+          const light = 110 + f * 90 + xr * 15;
+          const g = Math.max(0, Math.min(255, light)) | 0;
+          ctx.fillStyle = `rgb(${g},${g},${g})`;
+          ctx.fillRect(sx, sy, 2.2, 2.2);
+        }
+      }
+    }
+
+    STD.add({
+      update() {
+        rotAngle += 0.008;
+        renderFunction3D("func3d");
+        renderFunction3D("func3d2");
+      }
+    });
+
+    const canvasArea = document.getElementById("canvasArea");
+    const LEB = {
+      make(x, y, cls) {
+        const d = document.createElement("div");
+        d.className = "leb " + cls;
+        d.style.left = x + "px";
+        d.style.top  = y + "px";
+        canvasArea.appendChild(d);
+        d.onmousedown = e => {
+          e.preventDefault();
+          const rect = canvasArea.getBoundingClientRect();
+          const ox = e.clientX - rect.left - parseFloat(d.style.left);
+          const oy = e.clientY - rect.top  - parseFloat(d.style.top);
+          const move = m => {
+            d.style.left = (m.clientX - rect.left - ox) + "px";
+            d.style.top  = (m.clientY - rect.top  - oy) + "px";
+          };
+          const up = () => {
+            document.removeEventListener("mousemove", move);
+            document.removeEventListener("mouseup", up);
+          };
+          document.addEventListener("mousemove", move);
+          document.addEventListener("mouseup", up);
+        };
+      }
+    };
+
+    let formexActive = false;
+    function activateFormexAnimation() {
+      if (formexActive) return;
+      formexActive = true;
+      const L = ["formex-tl","formex-tr","formex-bl","formex-br"]
+        .map(id => document.getElementById(id));
+      STD.add({
+        t: 0,
+        update() {
+          this.t += 0.03;
+          const a = 0.55 + 0.45 * Math.sin(this.t);
+          L.forEach(l => { if (l) l.style.opacity = a.toFixed(2); });
+        }
+      });
+    }
 
     function showProof(show) {
       const panel = document.getElementById("proofPanel");
@@ -309,13 +499,223 @@
 
       if (id === "img1") {
         animateSpin(art);
-        showProof(true);   // shows the Fig.1 sector diagram
+        showProof(true);
       }
       if (id === "img2") animatePulse(art);
       if (id === "img3") animateSlide(art);
     }
 
-    // ... rest of the script (animateSpin, movie system, onload, etc.) stays unchanged ...
+    function animateSpin(el) {
+      STD.add({ angle: 0, update(){ this.angle += 2; el.style.transform = `rotate(${this.angle}deg)`; } });
+    }
+    function animatePulse(el) {
+      STD.add({ scale: 1, dir: 1, update(){
+        this.scale += 0.012 * this.dir;
+        if (this.scale > 1.25 || this.scale < 0.75) this.dir *= -1;
+        el.style.transform = `scale(${this.scale})`;
+      }});
+    }
+    function animateSlide(el) {
+      STD.add({ x: 0, update(){
+        this.x = (this.x + 1.5) % 220;
+        el.style.transform = `translateX(${this.x - 60}px)`;
+      }});
+    }
+
+    const movieCanvas = document.getElementById("movie");
+    const movieCtx    = movieCanvas.getContext("2d");
+    movieCanvas.style.width  = "400px";
+    movieCanvas.style.height = "400px";
+
+    class Scene {
+      constructor(layers, scripts = [], duration = 3000, transition = "fade") {
+        this.layers     = layers;
+        this.scripts    = scripts;
+        this.duration   = duration;
+        this.transition = transition;
+        this.startTime  = null;
+      }
+    }
+
+    let scenes = [];
+    let currentScene = 0;
+    let transitioning = false;
+    let transitionProgress = 0;
+
+    function makePlaceholder(label, color) {
+      const c = document.createElement("canvas");
+      c.width = 800; c.height = 450;
+      const cx = c.getContext("2d");
+      cx.fillStyle = color;
+      cx.fillRect(0, 0, 800, 450);
+      cx.fillStyle = "#ccc";
+      cx.font = "48px monospace";
+      cx.textAlign = "center";
+      cx.fillText(label, 400, 240);
+      const img = new Image();
+      img.src = c.toDataURL();
+      return img;
+    }
+
+    function initMovie() {
+      const pic1 = makePlaceholder("Scene 1", "#1a1a2e");
+      const pic2 = makePlaceholder("Scene 2", "#16213e");
+      const pic3 = makePlaceholder("Scene 3", "#0f3460");
+
+      scenes = [
+        new Scene(
+          [pic1],
+          [(ctx, layers) => {
+            ctx.globalAlpha = 1;
+            ctx.drawImage(layers[0], 0, 0, movieCanvas.width, movieCanvas.height);
+          }],
+          3000, "fade"
+        ),
+        new Scene(
+          [pic2],
+          [(ctx, layers, t) => {
+            ctx.globalAlpha = Math.sin(t * 0.002) * 0.5 + 0.5;
+            ctx.drawImage(layers[0], 0, 0, movieCanvas.width, movieCanvas.height);
+          }],
+          3000, "slide"
+        ),
+        new Scene(
+          [pic3, pic1],
+          [
+            (ctx, layers) => {
+              ctx.globalAlpha = 1;
+              ctx.drawImage(layers[0], 0, 0, movieCanvas.width, movieCanvas.height);
+            },
+            (ctx, layers) => {
+              ctx.globalAlpha = 0.5;
+              ctx.globalCompositeOperation = "screen";
+              ctx.drawImage(layers[1], 100, 100, 600, 300);
+              ctx.globalCompositeOperation = "source-over";
+              ctx.globalAlpha = 1;
+            }
+          ],
+          3000, "dissolve"
+        )
+      ];
+
+      requestAnimationFrame(movieLoop);
+    }
+
+    function updateMovieScenesFromTriple() {
+      const l1 = document.getElementById("layer1");
+      const l2 = document.getElementById("layer2");
+      const l3 = document.getElementById("layer3");
+
+      const img1 = (l1 && l1.src) ? l1 : makePlaceholder("Scene 1", "#1a1a2e");
+      const img2 = (l2 && l2.src) ? l2 : makePlaceholder("Scene 2", "#16213e");
+      const img3 = (l3 && l3.src) ? l3 : makePlaceholder("Scene 3", "#0f3460");
+
+      scenes = [
+        new Scene([img1], [
+          (ctx, layers) => {
+            ctx.globalAlpha = 1;
+            ctx.drawImage(layers[0], 0, 0, movieCanvas.width, movieCanvas.height);
+          }
+        ], 3000, "fade"),
+
+        new Scene([img2], [
+          (ctx, layers, t) => {
+            ctx.globalAlpha = Math.sin(t * 0.002) * 0.5 + 0.5;
+            ctx.drawImage(layers[0], 0, 0, movieCanvas.width, movieCanvas.height);
+          }
+        ], 3000, "slide"),
+
+        new Scene([img3, img1], [
+          (ctx, layers) => {
+            ctx.globalAlpha = 1;
+            ctx.drawImage(layers[0], 0, 0, movieCanvas.width, movieCanvas.height);
+          },
+          (ctx, layers) => {
+            ctx.globalAlpha = 0.45;
+            ctx.globalCompositeOperation = "screen";
+            ctx.drawImage(layers[1], 80, 80, 640, 320);
+            ctx.globalCompositeOperation = "source-over";
+            ctx.globalAlpha = 1;
+          }
+        ], 3000, "dissolve")
+      ];
+
+      currentScene = 0;
+      transitioning = false;
+      transitionProgress = 0;
+      if (scenes[0]) scenes[0].startTime = null;
+    }
+
+    function drawScene(scene, t) {
+      for (let script of scene.scripts) {
+        script(movieCtx, scene.layers, t);
+      }
+    }
+
+    function applyTransition(type, progress, nextScene) {
+      if (type === "fade" || type === "dissolve") {
+        movieCtx.globalAlpha = progress;
+        drawScene(nextScene, 0);
+        movieCtx.globalAlpha = 1;
+      }
+      if (type === "slide") {
+        const offset = movieCanvas.width * (1 - progress);
+        movieCtx.save();
+        movieCtx.translate(offset, 0);
+        drawScene(nextScene, 0);
+        movieCtx.restore();
+      }
+    }
+
+    function movieLoop(timestamp) {
+      if (scenes.length === 0) {
+        requestAnimationFrame(movieLoop);
+        return;
+      }
+
+      const scene = scenes[currentScene];
+      if (!scene.startTime) scene.startTime = timestamp;
+      const t = timestamp - scene.startTime;
+
+      movieCtx.clearRect(0, 0, movieCanvas.width, movieCanvas.height);
+      drawScene(scene, t);
+
+      if (transitioning) {
+        transitionProgress += 0.02;
+        const nextScene = scenes[(currentScene + 1) % scenes.length];
+        applyTransition(scene.transition, transitionProgress, nextScene);
+
+        if (transitionProgress >= 1) {
+          transitioning = false;
+          transitionProgress = 0;
+          currentScene = (currentScene + 1) % scenes.length;
+          scenes[currentScene].startTime = timestamp;
+        }
+      }
+
+      if (!transitioning && t > scene.duration) {
+        transitioning = true;
+      }
+
+      requestAnimationFrame(movieLoop);
+    }
+
+    window.onload = () => {
+      renderFunction3D("func3d");
+      renderFunction3D("func3d2");
+      activateFormexAnimation();
+
+      LEB.make(180, 40,  "ring");
+      LEB.make(300, 180, "ring");
+      LEB.make(180, 320, "ring");
+      LEB.make(60,  180, "ring");
+      LEB.make(200, 200, "func");
+      LEB.make(260, 140, "func");
+      LEB.make(140, 260, "func");
+      LEB.make(260, 260, "func");
+
+      initMovie();
+    };
   </script>
 </body>
 </html>
