@@ -177,7 +177,6 @@
       display: none;
     }
 
-    /* Alphabet feature inside img1 box */
     #alphaBar {
       position: absolute;
       top: 4px;
@@ -213,6 +212,19 @@
       text-shadow: 0 0 8px #000;
       z-index: 11;
       pointer-events: none;
+      display: none;
+    }
+
+    /* Vector box for f(x) = sin x + cos x */
+    #vectorBox {
+      position: absolute;
+      bottom: 40px;
+      right: 8px;
+      width: 140px;
+      height: 90px;
+      background: #000;
+      border: 1px solid #555;
+      z-index: 22;
       display: none;
     }
   </style>
@@ -288,9 +300,13 @@
       <div>Fig. 1 / IMG1 — Circular sector diagram<br>θ = A0B</div>
     </div>
 
-    <!-- Alphabet feature (inside img1 box) -->
     <div id="alphaBar"></div>
     <div id="centralLetter"></div>
+
+    <!-- Vector box that holds & illustrates f(x) = sin x + cos x -->
+    <div id="vectorBox">
+      <canvas id="vecCanvas" width="140" height="90"></canvas>
+    </div>
   </div>
 
   <div id="canvasArea2">
@@ -327,6 +343,7 @@
         art.style.transform = "none";
         art.src = url;
         art.style.animation = "vibrate 0.2s infinite";
+        captureImg1ToVector();
       };
       temp.onerror = () => alert("Could not load image.");
       temp.src = url;
@@ -366,6 +383,7 @@
         art.style.transform = "none";
         art.src = canvas.toDataURL("image/png");
         art.style.animation = "vibrate 0.2s infinite";
+        captureImg1ToVector();
       } catch (err) {
         alert("Blend failed – try a different second image URL (CORS issues are common)");
         console.error(err);
@@ -547,7 +565,7 @@
       }
     }
 
-    /* ===== Alphabet loop feature (inside img1) ===== */
+    /* ===== Alphabet + multi-letter search ===== */
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
     let alphaIndex = 0;
     let alphaInterval = null;
@@ -564,14 +582,22 @@
       });
     }
 
+    function getRandomPartition() {
+      const count = 3 + Math.floor(Math.random() * 2); // 3 or 4
+      const shuffled = [...alphabet].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, count).join(" ");
+    }
+
     function updateAlphaDisplay() {
       const letter = alphabet[alphaIndex];
       document.getElementById("centralLetter").textContent = letter;
       document.querySelectorAll("#alphaBar span").forEach((s, i) => {
         s.classList.toggle("active", i === alphaIndex);
       });
-      // Google image search for the current letter
-      window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(letter), "_blank");
+
+      // Search a random partition of 3-4 letters together
+      const query = getRandomPartition();
+      window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(query), "_blank");
     }
 
     function selectLetter(index) {
@@ -585,18 +611,78 @@
       if (alphaInterval) clearInterval(alphaInterval);
       userLocked = false;
       document.getElementById("centralLetter").style.display = "block";
+      document.getElementById("vectorBox").style.display = "block";
       updateAlphaDisplay();
+      drawVectorFunction();
       alphaInterval = setInterval(() => {
         if (!userLocked) {
           alphaIndex = (alphaIndex + 1) % alphabet.length;
           updateAlphaDisplay();
+          drawVectorFunction();
         }
-      }, 1200);
+      }, 1800);
     }
 
     function stopAlphaLoop() {
       if (alphaInterval) clearInterval(alphaInterval);
       document.getElementById("centralLetter").style.display = "none";
+      document.getElementById("vectorBox").style.display = "none";
+    }
+
+    /* ===== Vector box that holds img1 image + illustrates f(x) = sin x + cos x ===== */
+    function captureImg1ToVector() {
+      const art = document.getElementById("artImage");
+      const vecCanvas = document.getElementById("vecCanvas");
+      if (!art.src || !vecCanvas) return;
+      const ctx = vecCanvas.getContext("2d");
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        ctx.clearRect(0, 0, vecCanvas.width, vecCanvas.height);
+        ctx.drawImage(img, 0, 0, vecCanvas.width, vecCanvas.height);
+        drawVectorFunction(true); // redraw function over the captured image
+      };
+      img.src = art.src;
+    }
+
+    function drawVectorFunction(overImage = false) {
+      const c = document.getElementById("vecCanvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+
+      if (!overImage) {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.globalAlpha = 0.7;
+      }
+
+      // axes
+      ctx.strokeStyle = "#666";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h/2);
+      ctx.lineTo(w, h/2);
+      ctx.stroke();
+
+      // f(x) = sin x + cos x
+      ctx.strokeStyle = "#0f0";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let px = 0; px < w; px++) {
+        const x = (px / w) * Math.PI * 4 - Math.PI * 2;
+        const y = Math.sin(x) + Math.cos(x);
+        const py = h/2 - y * (h/4);
+        if (px === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = "#0f0";
+      ctx.font = "9px monospace";
+      ctx.fillText("f(x)=sin x + cos x", 4, 12);
     }
 
     function CONart(id) {
@@ -623,7 +709,8 @@
       if (id === "img1") {
         animateSpin(art);
         showProof(true);
-        startAlphaLoop();   // start alphabet feature only for img1
+        startAlphaLoop();
+        captureImg1ToVector();
       }
       if (id === "img2") animatePulse(art);
       if (id === "img3") animateSlide(art);
