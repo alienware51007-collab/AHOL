@@ -150,7 +150,7 @@
     }
 
     #proofPanel {
-      display: none !important; /* hide separate sector panel */
+      display: none !important;
     }
 
     #thetaLabel {
@@ -341,7 +341,6 @@
   </div>
 
   <script>
-    // Smaller particles
     function createParticles(canvas) {
       const ctx = canvas.getContext("2d");
       const particles = [];
@@ -351,7 +350,7 @@
           y: Math.random() * canvas.height,
           vx: (Math.random() - 0.5) * 0.8,
           vy: (Math.random() - 0.5) * 0.8,
-          r: Math.random() * 0.8 + 0.3,   // much smaller pixels
+          r: Math.random() * 0.8 + 0.3,
           a: Math.random() * 0.5 + 0.15
         });
       }
@@ -374,23 +373,28 @@
 
     function initParticleLayers() {
       document.querySelectorAll("#gallery img, .tripleImg").forEach(img => {
+        const parent = img.parentNode;
         const wrap = document.createElement("div");
         wrap.style.position = "relative";
         wrap.style.display = "inline-block";
-        img.parentNode.insertBefore(wrap, img);
+        wrap.style.width = "120px";
+        wrap.style.height = "120px";
+        parent.insertBefore(wrap, img);
         wrap.appendChild(img);
+        img.style.width = "100%";
+        img.style.height = "100%";
+
         const c = document.createElement("canvas");
         c.className = "particleCanvas";
-        c.width = img.offsetWidth || 120;
-        c.height = img.offsetHeight || 120;
-        c.style.width = c.width + "px";
-        c.style.height = c.height + "px";
-        c.style.left = "0";
-        c.style.top = "0";
+        c.width = 120;
+        c.height = 120;
+        c.style.cssText = "position:absolute;left:0;top:0;width:120px;height:120px;pointer-events:none;z-index:3;";
         wrap.appendChild(c);
         createParticles(c);
       });
-      createParticles(document.getElementById("artParticles"));
+
+      const artP = document.getElementById("artParticles");
+      if (artP) createParticles(artP);
     }
 
     const voiceBtn = document.getElementById("voiceBtn");
@@ -633,7 +637,6 @@
       });
     }
 
-    // Draw sector math figure and load it directly into img1 container
     function loadMathImageIntoImg1() {
       const c = document.createElement("canvas");
       c.width = 200;
@@ -673,9 +676,7 @@
       art.style.transform = "none";
     }
 
-    function showProof(show) {
-      // no longer used for separate panel
-    }
+    function showProof(show) {}
 
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
     let alphaIndex = 0;
@@ -813,9 +814,11 @@
 
       if (id === "img1") {
         animateSpin(art);
-        loadMathImageIntoImg1();   // load sector math image directly into img1 container
-        startAlphaLoop();
-        captureImg1ToVector();
+        loadMathImageIntoImg1();
+        setTimeout(() => {
+          captureImg1ToVector();
+          startAlphaLoop();
+        }, 50);
       }
       if (id === "img2") animatePulse(art);
       if (id === "img3") animateSlide(art);
