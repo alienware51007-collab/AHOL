@@ -149,9 +149,7 @@
       100% { transform: translate(-1px, -1px); }
     }
 
-    #proofPanel {
-      display: none !important;
-    }
+    #proofPanel { display: none !important; }
 
     #thetaLabel {
       position: absolute;
@@ -232,6 +230,16 @@
     }
     #voiceBtn.listening { background: #a22; }
 
+    #playPauseBtn {
+      padding: 6px 12px;
+      background: #39f;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-family: monospace;
+      margin-left: 8px;
+    }
+
     #appearanceSelect {
       margin-left: 8px;
       font-family: monospace;
@@ -254,6 +262,7 @@
   <button id="voiceBtn">🎤 Voice Search</button>
   <input id="voiceResult" placeholder="Voice text appears here" style="width:220px; margin-left:8px;">
   <button onclick="searchVoice()">Search Google</button>
+  <button id="playPauseBtn">Pause</button>
 
   <br><br>
 
@@ -341,6 +350,13 @@
   </div>
 
   <script>
+    let isPlaying = true;
+
+    document.getElementById("playPauseBtn").onclick = () => {
+      isPlaying = !isPlaying;
+      document.getElementById("playPauseBtn").textContent = isPlaying ? "Pause" : "Play";
+    };
+
     function createParticles(canvas) {
       const ctx = canvas.getContext("2d");
       const particles = [];
@@ -355,6 +371,10 @@
         });
       }
       function loop() {
+        if (!isPlaying) {
+          requestAnimationFrame(loop);
+          return;
+        }
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         particles.forEach(p => {
           p.x += p.vx;
@@ -524,7 +544,9 @@
       add(o){ this.objects.push(o); },
       clear(){ this.objects = []; },
       animate(){
-        for (const o of this.objects) if (o.update) o.update();
+        if (isPlaying) {
+          for (const o of this.objects) if (o.update) o.update();
+        }
         requestAnimationFrame(() => STD.animate());
       }
     };
@@ -725,7 +747,7 @@
       updateAlphaDisplay();
       drawVectorFunction();
       alphaInterval = setInterval(() => {
-        if (!userLocked) {
+        if (!userLocked && isPlaying) {
           alphaIndex = (alphaIndex + 1) % alphabet.length;
           updateAlphaDisplay();
           drawVectorFunction();
@@ -987,6 +1009,10 @@
     }
 
     function movieLoop(timestamp) {
+      if (!isPlaying) {
+        requestAnimationFrame(movieLoop);
+        return;
+      }
       if (scenes.length === 0) {
         requestAnimationFrame(movieLoop);
         return;
