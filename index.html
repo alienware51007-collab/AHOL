@@ -20,6 +20,7 @@
       display: flex;
       gap: 12px;
       margin-bottom: 20px;
+      align-items: center;
     }
 
     #gallery img {
@@ -29,6 +30,7 @@
       cursor: pointer;
       border: 2px solid #333;
       transition: border-color 0.2s;
+      position: relative;
     }
 
     #gallery img:hover { border-color: #666; }
@@ -45,6 +47,7 @@
       object-fit: cover;
       border: 2px solid #333;
       background: #000;
+      position: relative;
     }
 
     #tripleInputs {
@@ -215,7 +218,6 @@
       display: none;
     }
 
-    /* Vector box for f(x) = sin x + cos x */
     #vectorBox {
       position: absolute;
       bottom: 40px;
@@ -226,6 +228,30 @@
       border: 1px solid #555;
       z-index: 22;
       display: none;
+    }
+
+    /* Particle canvases */
+    .particleCanvas {
+      position: absolute;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Voice button next to img3 */
+    #voiceBtn {
+      padding: 6px 10px;
+      background: #2a2;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-family: monospace;
+    }
+    #voiceBtn.listening { background: #a22; }
+
+    /* Appearance selector for bottom loader */
+    #appearanceSelect {
+      margin-left: 8px;
+      font-family: monospace;
     }
   </style>
 </head>
@@ -242,6 +268,9 @@
 
   <input id="searchBox" placeholder="Search images..." style="width:200px;">
   <button id="azureBtn">Find Image</button>
+  <button id="voiceBtn">🎤 Voice Search</button>
+  <input id="voiceResult" placeholder="Voice text appears here" style="width:220px; margin-left:8px;">
+  <button onclick="searchVoice()">Search Google</button>
 
   <br><br>
 
@@ -250,6 +279,14 @@
   <br>
   <button id="loadImageBtn">Load Image (as main)</button>
   <button id="blendBtn">Blend with Current Image</button>
+  <label>Appearance: 
+    <select id="appearanceSelect">
+      <option value="normal">Normal</option>
+      <option value="particles">Particles</option>
+      <option value="glow">Glow</option>
+      <option value="vivid">Vivid</option>
+    </select>
+  </label>
 
   <div id="gallery">
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23444' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg1%3C/text%3E%3C/svg%3E"
@@ -294,6 +331,8 @@
     <div id="formex-br" class="formex">7xy / e^(x² + y²)</div>
 
     <img id="artImage" src="" alt="">
+    <canvas class="particleCanvas" id="artParticles" width="200" height="200" style="left:100px; top:100px; width:200px; height:200px;"></canvas>
+
     <div id="thetaLabel">θ = A0B (manageable for img1 stock)</div>
     <div id="proofPanel">
       <canvas id="sectorCanvas" width="280" height="140" style="background:#fff; border:1px solid #555;"></canvas>
@@ -303,7 +342,6 @@
     <div id="alphaBar"></div>
     <div id="centralLetter"></div>
 
-    <!-- Vector box that holds & illustrates f(x) = sin x + cos x -->
     <div id="vectorBox">
       <canvas id="vecCanvas" width="140" height="90"></canvas>
     </div>
@@ -323,6 +361,109 @@
   </div>
 
   <script>
+    // ===== Particle system for image slots =====
+    function createParticles(canvas) {
+      const ctx = canvas.getContext("2d");
+      const particles = [];
+      for (let i = 0; i < 40; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: (Math.random() - 0.5) * 1.5,
+          r: Math.random() * 2 + 0.5,
+          a: Math.random() * 0.6 + 0.2
+        });
+      }
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+          if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+          ctx.fillStyle = `rgba(100,200,255,${p.a})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // Attach particles to gallery images and triple boxes
+    function initParticleLayers() {
+      document.querySelectorAll("#gallery img, .tripleImg").forEach(img => {
+        const wrap = document.createElement("div");
+        wrap.style.position = "relative";
+        wrap.style.display = "inline-block";
+        img.parentNode.insertBefore(wrap, img);
+        wrap.appendChild(img);
+        const c = document.createElement("canvas");
+        c.className = "particleCanvas";
+        c.width = img.offsetWidth || 120;
+        c.height = img.offsetHeight || 120;
+        c.style.width = c.width + "px";
+        c.style.height = c.height + "px";
+        c.style.left = "0";
+        c.style.top = "0";
+        wrap.appendChild(c);
+        createParticles(c);
+      });
+      // main art particles already in HTML
+      createParticles(document.getElementById("artParticles"));
+    }
+
+    // ===== Voice search =====
+    const voiceBtn = document.getElementById("voiceBtn");
+    let recognition = null;
+    if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = "en-US";
+
+      recognition.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        document.getElementById("voiceResult").value = text;
+        document.getElementById("searchBox").value = text;
+      };
+      recognition.onend = () => voiceBtn.classList.remove("listening");
+      recognition.onerror = () => voiceBtn.classList.remove("listening");
+    }
+
+    voiceBtn.onclick = () => {
+      if (!recognition) {
+        alert("Voice recognition not supported in this browser.");
+        return;
+      }
+      voiceBtn.classList.add("listening");
+      recognition.start();
+    };
+
+    function searchVoice() {
+      const q = document.getElementById("voiceResult").value.trim() || document.getElementById("searchBox").value.trim();
+      if (!q) return;
+      window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank");
+    }
+
+    // Appearance control for bottom loader / visualizer
+    document.getElementById("appearanceSelect").onchange = function() {
+      const art = document.getElementById("artImage");
+      const mode = this.value;
+      art.style.filter = "";
+      art.style.boxShadow = "";
+      if (mode === "glow") art.style.boxShadow = "0 0 20px #0ff";
+      if (mode === "vivid") art.style.filter = "contrast(1.4) saturate(1.6)";
+      if (mode === "particles") {
+        document.getElementById("artParticles").style.display = "block";
+      } else {
+        document.getElementById("artParticles").style.display = "none";
+      }
+    };
+
     document.getElementById("azureBtn").onclick = () => {
       const q = document.getElementById("searchBox").value.trim();
       if (!q) return;
@@ -344,6 +485,7 @@
         art.src = url;
         art.style.animation = "vibrate 0.2s infinite";
         captureImg1ToVector();
+        document.getElementById("appearanceSelect").dispatchEvent(new Event("change"));
       };
       temp.onerror = () => alert("Could not load image.");
       temp.src = url;
@@ -384,6 +526,7 @@
         art.src = canvas.toDataURL("image/png");
         art.style.animation = "vibrate 0.2s infinite";
         captureImg1ToVector();
+        document.getElementById("appearanceSelect").dispatchEvent(new Event("change"));
       } catch (err) {
         alert("Blend failed – try a different second image URL (CORS issues are common)");
         console.error(err);
@@ -565,7 +708,6 @@
       }
     }
 
-    /* ===== Alphabet + multi-letter search ===== */
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
     let alphaIndex = 0;
     let alphaInterval = null;
@@ -583,7 +725,7 @@
     }
 
     function getRandomPartition() {
-      const count = 3 + Math.floor(Math.random() * 2); // 3 or 4
+      const count = 3 + Math.floor(Math.random() * 2);
       const shuffled = [...alphabet].sort(() => Math.random() - 0.5);
       return shuffled.slice(0, count).join(" ");
     }
@@ -594,8 +736,6 @@
       document.querySelectorAll("#alphaBar span").forEach((s, i) => {
         s.classList.toggle("active", i === alphaIndex);
       });
-
-      // Search a random partition of 3-4 letters together
       const query = getRandomPartition();
       window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(query), "_blank");
     }
@@ -629,7 +769,6 @@
       document.getElementById("vectorBox").style.display = "none";
     }
 
-    /* ===== Vector box that holds img1 image + illustrates f(x) = sin x + cos x ===== */
     function captureImg1ToVector() {
       const art = document.getElementById("artImage");
       const vecCanvas = document.getElementById("vecCanvas");
@@ -640,7 +779,7 @@
       img.onload = () => {
         ctx.clearRect(0, 0, vecCanvas.width, vecCanvas.height);
         ctx.drawImage(img, 0, 0, vecCanvas.width, vecCanvas.height);
-        drawVectorFunction(true); // redraw function over the captured image
+        drawVectorFunction(true);
       };
       img.src = art.src;
     }
@@ -658,7 +797,6 @@
         ctx.globalAlpha = 0.7;
       }
 
-      // axes
       ctx.strokeStyle = "#666";
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -666,7 +804,6 @@
       ctx.lineTo(w, h/2);
       ctx.stroke();
 
-      // f(x) = sin x + cos x
       ctx.strokeStyle = "#0f0";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -913,6 +1050,7 @@
 
     window.onload = () => {
       buildAlphaBar();
+      initParticleLayers();
       renderFunction3D("func3d");
       renderFunction3D("func3d2");
       activateFormexAnimation();
