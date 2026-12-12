@@ -164,14 +164,6 @@
       text-align: center;
     }
 
-    #proofPanel img {
-      max-width: 100%;
-      max-height: 140px;
-      display: block;
-      margin: 0 auto 4px auto;
-      border: 1px solid #555;
-    }
-
     #thetaLabel {
       position: absolute;
       top: 50%;
@@ -182,6 +174,45 @@
       z-index: 12;
       pointer-events: none;
       text-shadow: 0 0 4px #000;
+      display: none;
+    }
+
+    /* Alphabet feature inside img1 box */
+    #alphaBar {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      right: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      z-index: 25;
+      font-size: 10px;
+      pointer-events: auto;
+    }
+    #alphaBar span {
+      cursor: pointer;
+      padding: 1px 3px;
+      border: 1px solid #555;
+      background: #222;
+      color: #ccc;
+    }
+    #alphaBar span.active {
+      background: #39f;
+      color: #fff;
+      border-color: #6cf;
+    }
+    #centralLetter {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 72px;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 0 0 8px #000;
+      z-index: 11;
+      pointer-events: none;
       display: none;
     }
   </style>
@@ -210,7 +241,7 @@
 
   <div id="gallery">
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23444' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg1%3C/text%3E%3C/svg%3E"
-         onclick="CONart('img1')" title="Spin + Fig.1 Sector">
+         onclick="CONart('img1')" title="Spin + Fig.1 Sector + Alphabet">
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23355' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg2%3C/text%3E%3C/svg%3E"
          onclick="CONart('img2')" title="Pulse">
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23534' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg3%3C/text%3E%3C/svg%3E"
@@ -253,9 +284,13 @@
     <img id="artImage" src="" alt="">
     <div id="thetaLabel">θ = A0B (manageable for img1 stock)</div>
     <div id="proofPanel">
-      <img src="fig1_sector.jpg" alt="Fig. 1: Circular sector for lim (sin θ)/θ = 1">
+      <canvas id="sectorCanvas" width="280" height="140" style="background:#fff; border:1px solid #555;"></canvas>
       <div>Fig. 1 / IMG1 — Circular sector diagram<br>θ = A0B</div>
     </div>
+
+    <!-- Alphabet feature (inside img1 box) -->
+    <div id="alphaBar"></div>
+    <div id="centralLetter"></div>
   </div>
 
   <div id="canvasArea2">
@@ -465,16 +500,103 @@
       });
     }
 
+    function drawSectorFigure() {
+      const c = document.getElementById("sectorCanvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      const cx = 70, cy = 100, r = 55;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const theta = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + r, cy);
+      ctx.arc(cx, cy, r, 0, -theta, true);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(0,150,255,0.25)";
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#000";
+      ctx.font = "12px monospace";
+      ctx.fillText("O", cx - 12, cy + 12);
+      ctx.fillText("A", cx + r + 4, cy + 4);
+      ctx.fillText("B", cx + r * Math.cos(theta) + 4, cy - r * Math.sin(theta) - 4);
+      ctx.fillText("θ = A0B", cx + 15, cy - 25);
+      ctx.fillText("Fig. 1", 200, 20);
+    }
+
     function showProof(show) {
       const panel = document.getElementById("proofPanel");
       const label = document.getElementById("thetaLabel");
       if (show) {
         panel.style.display = "block";
         label.style.display = "block";
+        drawSectorFigure();
       } else {
         panel.style.display = "none";
         label.style.display = "none";
       }
+    }
+
+    /* ===== Alphabet loop feature (inside img1) ===== */
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    let alphaIndex = 0;
+    let alphaInterval = null;
+    let userLocked = false;
+
+    function buildAlphaBar() {
+      const bar = document.getElementById("alphaBar");
+      bar.innerHTML = "";
+      alphabet.forEach((letter, i) => {
+        const span = document.createElement("span");
+        span.textContent = letter;
+        span.onclick = () => selectLetter(i);
+        bar.appendChild(span);
+      });
+    }
+
+    function updateAlphaDisplay() {
+      const letter = alphabet[alphaIndex];
+      document.getElementById("centralLetter").textContent = letter;
+      document.querySelectorAll("#alphaBar span").forEach((s, i) => {
+        s.classList.toggle("active", i === alphaIndex);
+      });
+      // Google image search for the current letter
+      window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(letter), "_blank");
+    }
+
+    function selectLetter(index) {
+      userLocked = true;
+      alphaIndex = index;
+      updateAlphaDisplay();
+      if (alphaInterval) clearInterval(alphaInterval);
+    }
+
+    function startAlphaLoop() {
+      if (alphaInterval) clearInterval(alphaInterval);
+      userLocked = false;
+      document.getElementById("centralLetter").style.display = "block";
+      updateAlphaDisplay();
+      alphaInterval = setInterval(() => {
+        if (!userLocked) {
+          alphaIndex = (alphaIndex + 1) % alphabet.length;
+          updateAlphaDisplay();
+        }
+      }, 1200);
+    }
+
+    function stopAlphaLoop() {
+      if (alphaInterval) clearInterval(alphaInterval);
+      document.getElementById("centralLetter").style.display = "none";
     }
 
     function CONart(id) {
@@ -491,6 +613,7 @@
       activateFormexAnimation();
 
       showProof(false);
+      stopAlphaLoop();
 
       const colors = { img1: "%23444", img2: "%23355", img3: "%23534" };
       art.src = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='${colors[id]}' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' fill='%23ccc' text-anchor='middle' dy='.3em' font-family='monospace' font-size='24'%3E${id}%3C/text%3E%3C/svg%3E`;
@@ -500,6 +623,7 @@
       if (id === "img1") {
         animateSpin(art);
         showProof(true);
+        startAlphaLoop();   // start alphabet feature only for img1
       }
       if (id === "img2") animatePulse(art);
       if (id === "img3") animateSlide(art);
@@ -701,6 +825,7 @@
     }
 
     window.onload = () => {
+      buildAlphaBar();
       renderFunction3D("func3d");
       renderFunction3D("func3d2");
       activateFormexAnimation();
