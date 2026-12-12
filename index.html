@@ -30,7 +30,6 @@
       cursor: pointer;
       border: 2px solid #333;
       transition: border-color 0.2s;
-      position: relative;
     }
 
     #gallery img:hover { border-color: #666; }
@@ -47,7 +46,6 @@
       object-fit: cover;
       border: 2px solid #333;
       background: #000;
-      position: relative;
     }
 
     #tripleInputs {
@@ -152,19 +150,7 @@
     }
 
     #proofPanel {
-      position: absolute;
-      bottom: 8px;
-      left: 8px;
-      right: 8px;
-      background: rgba(0,0,0,0.85);
-      color: #9f9;
-      font-size: 11px;
-      padding: 6px;
-      border: 1px solid #3a3;
-      z-index: 15;
-      display: none;
-      pointer-events: none;
-      text-align: center;
+      display: none !important; /* hide separate sector panel */
     }
 
     #thetaLabel {
@@ -230,14 +216,12 @@
       display: none;
     }
 
-    /* Particle canvases */
     .particleCanvas {
       position: absolute;
       pointer-events: none;
       z-index: 3;
     }
 
-    /* Voice button next to img3 */
     #voiceBtn {
       padding: 6px 10px;
       background: #2a2;
@@ -248,7 +232,6 @@
     }
     #voiceBtn.listening { background: #a22; }
 
-    /* Appearance selector for bottom loader */
     #appearanceSelect {
       margin-left: 8px;
       font-family: monospace;
@@ -334,10 +317,7 @@
     <canvas class="particleCanvas" id="artParticles" width="200" height="200" style="left:100px; top:100px; width:200px; height:200px;"></canvas>
 
     <div id="thetaLabel">θ = A0B (manageable for img1 stock)</div>
-    <div id="proofPanel">
-      <canvas id="sectorCanvas" width="280" height="140" style="background:#fff; border:1px solid #555;"></canvas>
-      <div>Fig. 1 / IMG1 — Circular sector diagram<br>θ = A0B</div>
-    </div>
+    <div id="proofPanel"></div>
 
     <div id="alphaBar"></div>
     <div id="centralLetter"></div>
@@ -361,18 +341,18 @@
   </div>
 
   <script>
-    // ===== Particle system for image slots =====
+    // Smaller particles
     function createParticles(canvas) {
       const ctx = canvas.getContext("2d");
       const particles = [];
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 60; i++) {
         particles.push({
           x: Math.random() * canvas.width,
           y: Math.random() * canvas.height,
-          vx: (Math.random() - 0.5) * 1.5,
-          vy: (Math.random() - 0.5) * 1.5,
-          r: Math.random() * 2 + 0.5,
-          a: Math.random() * 0.6 + 0.2
+          vx: (Math.random() - 0.5) * 0.8,
+          vy: (Math.random() - 0.5) * 0.8,
+          r: Math.random() * 0.8 + 0.3,   // much smaller pixels
+          a: Math.random() * 0.5 + 0.15
         });
       }
       function loop() {
@@ -392,7 +372,6 @@
       loop();
     }
 
-    // Attach particles to gallery images and triple boxes
     function initParticleLayers() {
       document.querySelectorAll("#gallery img, .tripleImg").forEach(img => {
         const wrap = document.createElement("div");
@@ -411,11 +390,9 @@
         wrap.appendChild(c);
         createParticles(c);
       });
-      // main art particles already in HTML
       createParticles(document.getElementById("artParticles"));
     }
 
-    // ===== Voice search =====
     const voiceBtn = document.getElementById("voiceBtn");
     let recognition = null;
     if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
@@ -449,7 +426,6 @@
       window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank");
     }
 
-    // Appearance control for bottom loader / visualizer
     document.getElementById("appearanceSelect").onchange = function() {
       const art = document.getElementById("artImage");
       const mode = this.value;
@@ -457,11 +433,7 @@
       art.style.boxShadow = "";
       if (mode === "glow") art.style.boxShadow = "0 0 20px #0ff";
       if (mode === "vivid") art.style.filter = "contrast(1.4) saturate(1.6)";
-      if (mode === "particles") {
-        document.getElementById("artParticles").style.display = "block";
-      } else {
-        document.getElementById("artParticles").style.display = "none";
-      }
+      document.getElementById("artParticles").style.display = (mode === "particles") ? "block" : "none";
     };
 
     document.getElementById("azureBtn").onclick = () => {
@@ -661,19 +633,20 @@
       });
     }
 
-    function drawSectorFigure() {
-      const c = document.getElementById("sectorCanvas");
-      if (!c) return;
+    // Draw sector math figure and load it directly into img1 container
+    function loadMathImageIntoImg1() {
+      const c = document.createElement("canvas");
+      c.width = 200;
+      c.height = 200;
       const ctx = c.getContext("2d");
-      ctx.clearRect(0, 0, c.width, c.height);
       ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillRect(0, 0, 200, 200);
 
-      const cx = 70, cy = 100, r = 55;
+      const cx = 100, cy = 120, r = 60;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.strokeStyle = "#000";
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 2;
       ctx.stroke();
 
       const theta = 0.7;
@@ -682,30 +655,26 @@
       ctx.lineTo(cx + r, cy);
       ctx.arc(cx, cy, r, 0, -theta, true);
       ctx.closePath();
-      ctx.fillStyle = "rgba(0,150,255,0.25)";
+      ctx.fillStyle = "rgba(0,150,255,0.3)";
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = "#000";
-      ctx.font = "12px monospace";
-      ctx.fillText("O", cx - 12, cy + 12);
-      ctx.fillText("A", cx + r + 4, cy + 4);
-      ctx.fillText("B", cx + r * Math.cos(theta) + 4, cy - r * Math.sin(theta) - 4);
-      ctx.fillText("θ = A0B", cx + 15, cy - 25);
-      ctx.fillText("Fig. 1", 200, 20);
+      ctx.font = "14px monospace";
+      ctx.fillText("O", cx - 14, cy + 14);
+      ctx.fillText("A", cx + r + 6, cy + 4);
+      ctx.fillText("B", cx + r * Math.cos(theta) + 6, cy - r * Math.sin(theta) - 4);
+      ctx.fillText("θ = A0B", 20, 30);
+      ctx.fillText("Fig. 1", 140, 30);
+
+      const art = document.getElementById("artImage");
+      art.src = c.toDataURL();
+      art.style.animation = "none";
+      art.style.transform = "none";
     }
 
     function showProof(show) {
-      const panel = document.getElementById("proofPanel");
-      const label = document.getElementById("thetaLabel");
-      if (show) {
-        panel.style.display = "block";
-        label.style.display = "block";
-        drawSectorFigure();
-      } else {
-        panel.style.display = "none";
-        label.style.display = "none";
-      }
+      // no longer used for separate panel
     }
 
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -835,7 +804,6 @@
       formexActive = false;
       activateFormexAnimation();
 
-      showProof(false);
       stopAlphaLoop();
 
       const colors = { img1: "%23444", img2: "%23355", img3: "%23534" };
@@ -845,7 +813,7 @@
 
       if (id === "img1") {
         animateSpin(art);
-        showProof(true);
+        loadMathImageIntoImg1();   // load sector math image directly into img1 container
         startAlphaLoop();
         captureImg1ToVector();
       }
