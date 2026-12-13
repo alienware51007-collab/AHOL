@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>CONart — Minimal Animation Gallery + 3D Function + Movie + Limit Proof</title>
+  <title>CONart — Minimal Animation Gallery + 3D Function + Movie + Limit Proof + Blend Studio</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <style>
@@ -14,8 +14,212 @@
       font-family: monospace;
     }
 
-    h2 { margin-bottom: 20px; }
+    h2 { margin-bottom: 16px; }
 
+    #mainLayout {
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    #leftColumn {
+      flex: 1 1 520px;
+      min-width: 480px;
+    }
+
+    #rightColumn {
+      flex: 0 0 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ===== Blend Studio (main focal point) ===== */
+    #blendFocal {
+      background: #1a1a1a;
+      border: 3px solid #39f;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 0 20px rgba(57, 159, 255, 0.25);
+    }
+
+    #blendFocal h3 {
+      margin: 0 0 12px 0;
+      color: #6cf;
+      font-size: 16px;
+    }
+
+    #blendSlots {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .blendSlot {
+      width: 110px;
+      height: 110px;
+      border: 2px dashed #555;
+      background: #000;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .blendSlot.drag-over {
+      border-color: #6cf;
+      background: #1a2a3a;
+    }
+
+    .blendSlot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .blendSlot input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .blendSlot .slotLabel {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #777;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    #blendCanvas {
+      width: 100%;
+      max-width: 420px;
+      height: 280px;
+      background: #000;
+      border: 2px solid #333;
+      display: block;
+      margin: 8px 0;
+    }
+
+    #blendControls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    #blendControls button, #blendControls select {
+      font-family: monospace;
+      padding: 6px 10px;
+    }
+
+    #doBlendBtn {
+      background: #39f;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* ===== Img1 Special Stage (right side) ===== */
+    #img1Stage {
+      width: 400px;
+      height: 480px;
+      background: #0d0d0d;
+      border: 2px solid #666;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #img1Stage h4 {
+      margin: 0;
+      padding: 6px 8px;
+      background: #222;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    #stageArt {
+      position: absolute;
+      width: 200px;
+      height: 200px;
+      object-fit: contain;
+      left: 100px;
+      top: 90px;
+      z-index: 10;
+    }
+
+    #stageAlphaBar {
+      position: absolute;
+      top: 30px;
+      left: 4px;
+      right: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      z-index: 25;
+      font-size: 10px;
+    }
+    #stageAlphaBar span {
+      cursor: pointer;
+      padding: 1px 3px;
+      border: 1px solid #555;
+      background: #222;
+      color: #ccc;
+    }
+    #stageAlphaBar span.active {
+      background: #39f;
+      color: #fff;
+      border-color: #6cf;
+    }
+
+    #stageCentralLetter {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 72px;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 0 0 8px #000;
+      z-index: 11;
+      pointer-events: none;
+      display: none;
+    }
+
+    #stageVectorBox {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      width: 140px;
+      height: 90px;
+      background: #000;
+      border: 1px solid #555;
+      z-index: 22;
+      display: none;
+    }
+
+    #stageThetaLabel {
+      position: absolute;
+      top: 60%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #ff0;
+      font-size: 12px;
+      z-index: 12;
+      pointer-events: none;
+      text-shadow: 0 0 4px #000;
+      display: none;
+    }
+
+    /* ===== Original left-side elements ===== */
     #gallery {
       display: flex;
       gap: 12px;
@@ -249,7 +453,7 @@
 
 <body>
 
-  <h2>CONart — Minimal Animation Gallery + 3D Function + Movie + Limit Proof</h2>
+  <h2>CONart — Minimal Animation Gallery + 3D Function + Movie + Limit Proof + Blend Studio</h2>
 
   <button onclick="window.location.href='https://alienware51007-collab.github.io/AHOL/'">
     Back to AHOL
@@ -257,96 +461,148 @@
 
   <br><br>
 
-  <input id="searchBox" placeholder="Search images..." style="width:200px;">
-  <button id="azureBtn">Find Image</button>
-  <button id="voiceBtn">🎤 Voice Search</button>
-  <input id="voiceResult" placeholder="Voice text appears here" style="width:220px; margin-left:8px;">
-  <button onclick="searchVoice()">Search Google</button>
-  <button id="playPauseBtn">Pause</button>
+  <div id="mainLayout">
+    <div id="leftColumn">
+      <input id="searchBox" placeholder="Search images..." style="width:200px;">
+      <button id="azureBtn">Find Image</button>
+      <button id="voiceBtn">🎤 Voice Search</button>
+      <input id="voiceResult" placeholder="Voice text appears here" style="width:220px; margin-left:8px;">
+      <button onclick="searchVoice()">Search Google</button>
+      <button id="playPauseBtn">Pause</button>
 
-  <br><br>
+      <br><br>
 
-  <textarea id="imageUrl" placeholder="Paste image URL or data:image/..." 
-            rows="3" style="width:400px; font-size:12px;"></textarea>
-  <br>
-  <button id="loadImageBtn">Load Image (as main)</button>
-  <button id="blendBtn">Blend with Current Image</button>
-  <label>Appearance: 
-    <select id="appearanceSelect">
-      <option value="normal">Normal</option>
-      <option value="particles">Particles</option>
-      <option value="glow">Glow</option>
-      <option value="vivid">Vivid</option>
-    </select>
-  </label>
+      <textarea id="imageUrl" placeholder="Paste image URL or data:image/..." 
+                rows="3" style="width:400px; font-size:12px;"></textarea>
+      <br>
+      <button id="loadImageBtn">Load Image (as main)</button>
+      <button id="blendBtn">Quick Blend (legacy)</button>
+      <label>Appearance: 
+        <select id="appearanceSelect">
+          <option value="normal">Normal</option>
+          <option value="particles">Particles</option>
+          <option value="glow">Glow</option>
+          <option value="vivid">Vivid</option>
+        </select>
+      </label>
 
-  <div id="gallery">
-    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23444' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg1%3C/text%3E%3C/svg%3E"
-         onclick="CONart('img1')" title="Spin + Fig.1 Sector + Alphabet">
-    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23355' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg2%3C/text%3E%3C/svg%3E"
-         onclick="CONart('img2')" title="Pulse">
-    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23534' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg3%3C/text%3E%3C/svg%3E"
-         onclick="CONart('img3')" title="Slide">
-  </div>
+      <div id="gallery">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23444' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg1%3C/text%3E%3C/svg%3E"
+             onclick="CONart('img1')" title="Spin + Fig.1 Sector + Alphabet → Right Stage">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23355' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg2%3C/text%3E%3C/svg%3E"
+             onclick="CONart('img2')" title="Pulse">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23534' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg3%3C/text%3E%3C/svg%3E"
+             onclick="CONart('img3')" title="Slide">
+      </div>
 
-  <div id="tripleBox">
-    <img id="box1" class="tripleImg" src="" alt="">
-    <img id="box2" class="tripleImg" src="" alt="">
-    <img id="box3" class="tripleImg" src="" alt="">
-  </div>
+      <div id="tripleBox">
+        <img id="box1" class="tripleImg" src="" alt="">
+        <img id="box2" class="tripleImg" src="" alt="">
+        <img id="box3" class="tripleImg" src="" alt="">
+      </div>
 
-  <div id="tripleInputs">
-    <div>
-      <input id="url1" placeholder="Image URL for Box 1">
-      <button onclick="loadTripleImage(1)">Load</button>
-      <button onclick="searchTriple(1)">Search</button>
+      <div id="tripleInputs">
+        <div>
+          <input id="url1" placeholder="Image URL for Box 1">
+          <button onclick="loadTripleImage(1)">Load</button>
+          <button onclick="searchTriple(1)">Search</button>
+        </div>
+        <div>
+          <input id="url2" placeholder="Image URL for Box 2">
+          <button onclick="loadTripleImage(2)">Load</button>
+          <button onclick="searchTriple(2)">Search</button>
+        </div>
+        <div>
+          <input id="url3" placeholder="Image URL for Box 3">
+          <button onclick="loadTripleImage(3)">Load</button>
+          <button onclick="searchTriple(3)">Search</button>
+        </div>
+      </div>
+
+      <div id="canvasArea">
+        <canvas id="func3d" width="400" height="400"
+                style="position:absolute; left:0; top:0; z-index:1;"></canvas>
+
+        <div id="formex-tl" class="formex">7xy / e^(x² + y²)</div>
+        <div id="formex-tr" class="formex">7xy / e^(x² + y²)</div>
+        <div id="formex-bl" class="formex">7xy / e^(x² + y²)</div>
+        <div id="formex-br" class="formex">7xy / e^(x² + y²)</div>
+
+        <img id="artImage" src="" alt="">
+        <canvas class="particleCanvas" id="artParticles" width="200" height="200" style="left:100px; top:100px; width:200px; height:200px;"></canvas>
+
+        <div id="thetaLabel">θ = A0B (manageable for img1 stock)</div>
+        <div id="proofPanel"></div>
+
+        <div id="alphaBar"></div>
+        <div id="centralLetter"></div>
+
+        <div id="vectorBox">
+          <canvas id="vecCanvas" width="140" height="90"></canvas>
+        </div>
+      </div>
+
+      <div id="canvasArea2">
+        <canvas id="func3d2" width="400" height="400"
+                style="position:absolute; left:0; top:0; z-index:1;"></canvas>
+
+        <div id="layerStack">
+          <img id="layer1" class="layeredImg" alt="">
+          <img id="layer2" class="layeredImg" alt="">
+          <img id="layer3" class="layeredImg" alt="">
+        </div>
+
+        <canvas id="movie" width="800" height="450"></canvas>
+      </div>
     </div>
-    <div>
-      <input id="url2" placeholder="Image URL for Box 2">
-      <button onclick="loadTripleImage(2)">Load</button>
-      <button onclick="searchTriple(2)">Search</button>
+
+    <div id="rightColumn">
+      <!-- Main Focal: Image Blend Studio -->
+      <div id="blendFocal">
+        <h3>Image Blend Studio — Main Focal Point</h3>
+        <p style="font-size:12px; color:#aaa; margin:0 0 10px 0;">Rule 1: Minimum 2 images. Realistic + creative multi-pass blend.<br>Click or drag & drop images into slots.</p>
+        <div id="blendSlots">
+          <div class="blendSlot" data-slot="1">
+            <img id="blendImg1" alt="">
+            <div class="slotLabel">Slot 1<br>(click / drop)</div>
+            <input type="file" accept="image/*" onchange="loadBlendSlot(this, 1)">
+          </div>
+          <div class="blendSlot" data-slot="2">
+            <img id="blendImg2" alt="">
+            <div class="slotLabel">Slot 2<br>(click / drop)</div>
+            <input type="file" accept="image/*" onchange="loadBlendSlot(this, 2)">
+          </div>
+          <div class="blendSlot" data-slot="3">
+            <img id="blendImg3" alt="">
+            <div class="slotLabel">Slot 3<br>(optional)</div>
+            <input type="file" accept="image/*" onchange="loadBlendSlot(this, 3)">
+          </div>
+        </div>
+        <canvas id="blendCanvas" width="420" height="280"></canvas>
+        <div id="blendControls">
+          <button id="doBlendBtn" onclick="performCreativeBlend()">Blend (min 2 images)</button>
+          <select id="blendStyle">
+            <option value="realistic">Realistic Soft</option>
+            <option value="creative">Creative Overlay</option>
+            <option value="vivid">Vivid Multiply</option>
+            <option value="dream">Dream Screen</option>
+          </select>
+          <span id="blendStatus" style="font-size:11px; color:#8f8;">Ready</span>
+        </div>
+      </div>
+
+      <!-- Img1 Special Animation Stage -->
+      <div id="img1Stage">
+        <h4>img1 Special Stage (right side)</h4>
+        <img id="stageArt" src="" alt="">
+        <div id="stageAlphaBar"></div>
+        <div id="stageCentralLetter"></div>
+        <div id="stageThetaLabel">θ = A0B</div>
+        <div id="stageVectorBox">
+          <canvas id="stageVecCanvas" width="140" height="90"></canvas>
+        </div>
+      </div>
     </div>
-    <div>
-      <input id="url3" placeholder="Image URL for Box 3">
-      <button onclick="loadTripleImage(3)">Load</button>
-      <button onclick="searchTriple(3)">Search</button>
-    </div>
-  </div>
-
-  <div id="canvasArea">
-    <canvas id="func3d" width="400" height="400"
-            style="position:absolute; left:0; top:0; z-index:1;"></canvas>
-
-    <div id="formex-tl" class="formex">7xy / e^(x² + y²)</div>
-    <div id="formex-tr" class="formex">7xy / e^(x² + y²)</div>
-    <div id="formex-bl" class="formex">7xy / e^(x² + y²)</div>
-    <div id="formex-br" class="formex">7xy / e^(x² + y²)</div>
-
-    <img id="artImage" src="" alt="">
-    <canvas class="particleCanvas" id="artParticles" width="200" height="200" style="left:100px; top:100px; width:200px; height:200px;"></canvas>
-
-    <div id="thetaLabel">θ = A0B (manageable for img1 stock)</div>
-    <div id="proofPanel"></div>
-
-    <div id="alphaBar"></div>
-    <div id="centralLetter"></div>
-
-    <div id="vectorBox">
-      <canvas id="vecCanvas" width="140" height="90"></canvas>
-    </div>
-  </div>
-
-  <div id="canvasArea2">
-    <canvas id="func3d2" width="400" height="400"
-            style="position:absolute; left:0; top:0; z-index:1;"></canvas>
-
-    <div id="layerStack">
-      <img id="layer1" class="layeredImg" alt="">
-      <img id="layer2" class="layeredImg" alt="">
-      <img id="layer3" class="layeredImg" alt="">
-    </div>
-
-    <canvas id="movie" width="800" height="450"></canvas>
   </div>
 
   <script>
@@ -539,6 +795,117 @@
       });
     }
 
+    // ===== Blend Studio + Drag & Drop =====
+    const blendImages = [null, null, null]; // index 0 unused
+
+    function loadBlendSlot(input, slot) {
+      const file = input.files ? input.files[0] : input;
+      if (!file || !file.type.startsWith("image/")) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const imgEl = document.getElementById("blendImg" + slot);
+        imgEl.src = e.target.result;
+        imgEl.style.display = "block";
+        imgEl.parentElement.querySelector(".slotLabel").style.display = "none";
+        blendImages[slot] = imgEl;
+        document.getElementById("blendStatus").textContent = "Loaded slot " + slot;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function initBlendDragDrop() {
+      document.querySelectorAll(".blendSlot").forEach(slot => {
+        const slotNum = parseInt(slot.dataset.slot, 10);
+
+        slot.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          slot.classList.add("drag-over");
+        });
+
+        slot.addEventListener("dragleave", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          slot.classList.remove("drag-over");
+        });
+
+        slot.addEventListener("drop", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          slot.classList.remove("drag-over");
+
+          const files = e.dataTransfer.files;
+          if (files && files.length > 0) {
+            const file = files[0];
+            if (file.type.startsWith("image/")) {
+              loadBlendSlot(file, slotNum);
+            } else {
+              document.getElementById("blendStatus").textContent = "Not an image file";
+            }
+          }
+        });
+      });
+    }
+
+    async function performCreativeBlend() {
+      const loaded = blendImages.filter((img, i) => i > 0 && img && img.src);
+      if (loaded.length < 2) {
+        alert("Rule 1: Need at least 2 images in the blend slots.");
+        document.getElementById("blendStatus").textContent = "Need ≥2 images";
+        return;
+      }
+
+      const canvas = document.getElementById("blendCanvas");
+      const ctx = canvas.getContext("2d");
+      const style = document.getElementById("blendStyle").value;
+
+      const imgs = [];
+      for (let i = 1; i <= 3; i++) {
+        const el = document.getElementById("blendImg" + i);
+        if (el && el.src && el.style.display !== "none") {
+          try {
+            imgs.push(await loadImage(el.src));
+          } catch (e) { /* skip */ }
+        }
+      }
+      if (imgs.length < 2) {
+        alert("Could not load enough images for blend.");
+        return;
+      }
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.drawImage(imgs[0], 0, 0, w, h);
+
+      for (let i = 1; i < imgs.length; i++) {
+        const img = imgs[i];
+        const alpha = style === "realistic" ? 0.55 : style === "creative" ? 0.7 : style === "vivid" ? 0.65 : 0.5;
+        const mode = style === "realistic" ? "soft-light" :
+                     style === "creative" ? "overlay" :
+                     style === "vivid" ? "multiply" : "screen";
+
+        ctx.globalCompositeOperation = mode;
+        ctx.globalAlpha = alpha;
+        const ox = (i % 2 === 0) ? 8 : -8;
+        const oy = (i % 2 === 0) ? -6 : 6;
+        ctx.drawImage(img, ox, oy, w, h);
+      }
+
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.filter = style === "realistic" ? "contrast(1.15) saturate(1.2) brightness(1.05)" :
+                   style === "creative" ? "contrast(1.3) saturate(1.5) hue-rotate(8deg)" :
+                   style === "vivid" ? "contrast(1.4) saturate(1.7)" :
+                   "contrast(1.1) saturate(1.3) brightness(1.1) blur(0.4px)";
+      ctx.drawImage(canvas, 0, 0);
+      ctx.filter = "none";
+
+      document.getElementById("blendStatus").textContent = "Blended " + imgs.length + " images (" + style + ")";
+    }
+
     const STD = {
       objects: [],
       add(o){ this.objects.push(o); },
@@ -659,7 +1026,7 @@
       });
     }
 
-    function loadMathImageIntoImg1() {
+    function loadMathImageIntoStage() {
       const c = document.createElement("canvas");
       c.width = 200;
       c.height = 200;
@@ -692,10 +1059,11 @@
       ctx.fillText("θ = A0B", 20, 30);
       ctx.fillText("Fig. 1", 140, 30);
 
-      const art = document.getElementById("artImage");
-      art.src = c.toDataURL();
-      art.style.animation = "none";
-      art.style.transform = "none";
+      const stageArt = document.getElementById("stageArt");
+      stageArt.src = c.toDataURL();
+      stageArt.style.animation = "none";
+      stageArt.style.transform = "none";
+      document.getElementById("stageThetaLabel").style.display = "block";
     }
 
     function showProof(show) {}
@@ -707,13 +1075,25 @@
 
     function buildAlphaBar() {
       const bar = document.getElementById("alphaBar");
-      bar.innerHTML = "";
-      alphabet.forEach((letter, i) => {
-        const span = document.createElement("span");
-        span.textContent = letter;
-        span.onclick = () => selectLetter(i);
-        bar.appendChild(span);
-      });
+      if (bar) {
+        bar.innerHTML = "";
+        alphabet.forEach((letter, i) => {
+          const span = document.createElement("span");
+          span.textContent = letter;
+          span.onclick = () => selectLetter(i);
+          bar.appendChild(span);
+        });
+      }
+      const sbar = document.getElementById("stageAlphaBar");
+      if (sbar) {
+        sbar.innerHTML = "";
+        alphabet.forEach((letter, i) => {
+          const span = document.createElement("span");
+          span.textContent = letter;
+          span.onclick = () => selectLetter(i);
+          sbar.appendChild(span);
+        });
+      }
     }
 
     function getRandomPartition() {
@@ -724,12 +1104,16 @@
 
     function updateAlphaDisplay() {
       const letter = alphabet[alphaIndex];
-      document.getElementById("centralLetter").textContent = letter;
+      const central = document.getElementById("stageCentralLetter");
+      if (central) central.textContent = letter;
+      document.querySelectorAll("#stageAlphaBar span").forEach((s, i) => {
+        s.classList.toggle("active", i === alphaIndex);
+      });
+      const leftCentral = document.getElementById("centralLetter");
+      if (leftCentral) leftCentral.textContent = letter;
       document.querySelectorAll("#alphaBar span").forEach((s, i) => {
         s.classList.toggle("active", i === alphaIndex);
       });
-      const query = getRandomPartition();
-      window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(query), "_blank");
     }
 
     function selectLetter(index) {
@@ -742,23 +1126,32 @@
     function startAlphaLoop() {
       if (alphaInterval) clearInterval(alphaInterval);
       userLocked = false;
-      document.getElementById("centralLetter").style.display = "block";
-      document.getElementById("vectorBox").style.display = "block";
+      const central = document.getElementById("stageCentralLetter");
+      const vbox = document.getElementById("stageVectorBox");
+      if (central) central.style.display = "block";
+      if (vbox) vbox.style.display = "block";
       updateAlphaDisplay();
-      drawVectorFunction();
+      drawStageVectorFunction();
       alphaInterval = setInterval(() => {
         if (!userLocked && isPlaying) {
           alphaIndex = (alphaIndex + 1) % alphabet.length;
           updateAlphaDisplay();
-          drawVectorFunction();
+          drawStageVectorFunction();
         }
       }, 1800);
     }
 
     function stopAlphaLoop() {
       if (alphaInterval) clearInterval(alphaInterval);
-      document.getElementById("centralLetter").style.display = "none";
-      document.getElementById("vectorBox").style.display = "none";
+      const central = document.getElementById("stageCentralLetter");
+      const vbox = document.getElementById("stageVectorBox");
+      if (central) central.style.display = "none";
+      if (vbox) vbox.style.display = "none";
+      document.getElementById("stageThetaLabel").style.display = "none";
+      const leftC = document.getElementById("centralLetter");
+      const leftV = document.getElementById("vectorBox");
+      if (leftC) leftC.style.display = "none";
+      if (leftV) leftV.style.display = "none";
     }
 
     function captureImg1ToVector() {
@@ -814,8 +1207,47 @@
       ctx.fillText("f(x)=sin x + cos x", 4, 12);
     }
 
+    function drawStageVectorFunction(overImage = false) {
+      const c = document.getElementById("stageVecCanvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+
+      if (!overImage) {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.globalAlpha = 0.7;
+      }
+
+      ctx.strokeStyle = "#666";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h/2);
+      ctx.lineTo(w, h/2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#0f0";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let px = 0; px < w; px++) {
+        const x = (px / w) * Math.PI * 4 - Math.PI * 2;
+        const y = Math.sin(x) + Math.cos(x);
+        const py = h/2 - y * (h/4);
+        if (px === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = "#0f0";
+      ctx.font = "9px monospace";
+      ctx.fillText("f(x)=sin x + cos x", 4, 12);
+    }
+
     function CONart(id) {
       const art = document.getElementById("artImage");
+      const stageArt = document.getElementById("stageArt");
       STD.clear();
       STD.add({
         update() {
@@ -830,20 +1262,32 @@
       stopAlphaLoop();
 
       const colors = { img1: "%23444", img2: "%23355", img3: "%23534" };
-      art.src = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='${colors[id]}' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' fill='%23ccc' text-anchor='middle' dy='.3em' font-family='monospace' font-size='24'%3E${id}%3C/text%3E%3C/svg%3E`;
+      const svg = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='${colors[id]}' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' fill='%23ccc' text-anchor='middle' dy='.3em' font-family='monospace' font-size='24'%3E${id}%3C/text%3E%3C/svg%3E`;
+
+      art.src = svg;
       art.style.transform = "none";
       art.style.animation = "none";
 
       if (id === "img1") {
-        animateSpin(art);
-        loadMathImageIntoImg1();
+        stageArt.src = svg;
+        stageArt.style.transform = "none";
+        stageArt.style.animation = "none";
+        animateSpin(stageArt);
+        loadMathImageIntoStage();
         setTimeout(() => {
-          captureImg1ToVector();
           startAlphaLoop();
+          drawStageVectorFunction();
         }, 50);
+        art.style.transform = "none";
+        art.style.animation = "none";
+      } else {
+        stageArt.src = "";
+        stageArt.style.transform = "none";
+        stageArt.style.animation = "none";
+        document.getElementById("stageThetaLabel").style.display = "none";
+        if (id === "img2") animatePulse(art);
+        if (id === "img3") animateSlide(art);
       }
-      if (id === "img2") animatePulse(art);
-      if (id === "img3") animateSlide(art);
     }
 
     function animateSpin(el) {
@@ -1048,6 +1492,7 @@
     window.onload = () => {
       buildAlphaBar();
       initParticleLayers();
+      initBlendDragDrop();
       renderFunction3D("func3d");
       renderFunction3D("func3d2");
       activateFormexAnimation();
