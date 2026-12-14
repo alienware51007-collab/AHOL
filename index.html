@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>CONart — Minimal Animation Gallery + 3D Function + Movie + Limit Proof + Blend Studio</title>
+  <title>CONart — Minimal Animation Gallery + 3D Function + Movie + Limit Proof + Laplacian Blend Studio</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <style>
@@ -35,7 +35,6 @@
       gap: 16px;
     }
 
-    /* ===== Blend Studio (main focal point) ===== */
     #blendFocal {
       background: #1a1a1a;
       border: 3px solid #39f;
@@ -128,7 +127,6 @@
       cursor: pointer;
     }
 
-    /* ===== Img1 Special Stage (right side) ===== */
     #img1Stage {
       width: 400px;
       height: 480px;
@@ -219,7 +217,6 @@
       display: none;
     }
 
-    /* ===== Original left-side elements ===== */
     #gallery {
       display: flex;
       gap: 12px;
@@ -453,7 +450,7 @@
 
 <body>
 
-  <h2>CONart — Minimal Animation Gallery + 3D Function + Movie + Limit Proof + Blend Studio</h2>
+  <h2>CONart — Minimal Animation Gallery + 3D Function + Movie + Limit Proof + Laplacian Blend Studio</h2>
 
   <button onclick="window.location.href='https://alienware51007-collab.github.io/AHOL/'">
     Back to AHOL
@@ -557,10 +554,9 @@
     </div>
 
     <div id="rightColumn">
-      <!-- Main Focal: Image Blend Studio -->
       <div id="blendFocal">
-        <h3>Image Blend Studio — Main Focal Point</h3>
-        <p style="font-size:12px; color:#aaa; margin:0 0 10px 0;">Rule 1: Minimum 2 images. Realistic + creative multi-pass blend.<br>Click or drag & drop images into slots.</p>
+        <h3>Image Blend Studio — Laplacian Pyramid</h3>
+        <p style="font-size:12px; color:#aaa; margin:0 0 10px 0;">Rule 1: Minimum 2 images. Multi-scale Laplacian blend (JS port of C++).<br>Click or drag & drop images into slots.</p>
         <div id="blendSlots">
           <div class="blendSlot" data-slot="1">
             <img id="blendImg1" alt="">
@@ -580,7 +576,7 @@
         </div>
         <canvas id="blendCanvas" width="420" height="280"></canvas>
         <div id="blendControls">
-          <button id="doBlendBtn" onclick="performCreativeBlend()">Blend (min 2 images)</button>
+          <button id="doBlendBtn" onclick="performCreativeBlend()">Blend (Laplacian)</button>
           <select id="blendStyle">
             <option value="realistic">Realistic Soft</option>
             <option value="creative">Creative Overlay</option>
@@ -591,7 +587,6 @@
         </div>
       </div>
 
-      <!-- Img1 Special Animation Stage -->
       <div id="img1Stage">
         <h4>img1 Special Stage (right side)</h4>
         <img id="stageArt" src="" alt="">
@@ -795,8 +790,8 @@
       });
     }
 
-    // ===== Blend Studio + Drag & Drop =====
-    const blendImages = [null, null, null]; // index 0 unused
+    // ===== Blend Studio + Drag & Drop + Laplacian Pyramid (JS port) =====
+    const blendImages = [null, null, null];
 
     function loadBlendSlot(input, slot) {
       const file = input.files ? input.files[0] : input;
@@ -848,8 +843,149 @@
       });
     }
 
+    // --- Laplacian pyramid helpers (ported from C++ sketch) ---
+    function createImageData(w, h) {
+      return new ImageData(w, h);
+    }
+
+    function downsample(src) {
+      const w = Math.floor(src.width / 2);
+      const h = Math.floor(src.height / 2);
+      const dst = createImageData(w, h);
+      const s = src.data, d = dst.data;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const sx = x * 2, sy = y * 2;
+          for (let c = 0; c < 4; c++) {
+            let sum = 0, cnt = 0;
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                const xx = Math.max(0, Math.min(src.width - 1, sx + dx));
+                const yy = Math.max(0, Math.min(src.height - 1, sy + dy));
+                sum += s[(yy * src.width + xx) * 4 + c];
+                cnt++;
+              }
+            }
+            d[(y * w + x) * 4 + c] = sum / cnt;
+          }
+        }
+      }
+      return dst;
+    }
+
+    function upsample(src, tw, th) {
+      const dst = createImageData(tw, th);
+      const s = src.data, d = dst.data;
+      const sx = src.width / tw, sy = src.height / th;
+      for (let y = 0; y < th; y++) {
+        for (let x = 0; x < tw; x++) {
+          const fx = x * sx, fy = y * sy;
+          const x0 = Math.floor(fx), y0 = Math.floor(fy);
+          const x1 = Math.min(x0 + 1, src.width - 1), y1 = Math.min(y0 + 1, src.height - 1);
+          const wx = fx - x0, wy = fy - y0;
+          for (let c = 0; c < 4; c++) {
+            const v = (1 - wx) * (1 - wy) * s[(y0 * src.width + x0) * 4 + c]
+                    + wx * (1 - wy) * s[(y0 * src.width + x1) * 4 + c]
+                    + (1 - wx) * wy * s[(y1 * src.width + x0) * 4 + c]
+                    + wx * wy * s[(y1 * src.width + x1) * 4 + c];
+            d[(y * tw + x) * 4 + c] = Math.max(0, Math.min(255, v + 0.5));
+          }
+        }
+      }
+      return dst;
+    }
+
+    function makeLaplacian(fine, coarseUp) {
+      const lap = createImageData(fine.width, fine.height);
+      const f = fine.data, c = coarseUp.data, l = lap.data;
+      for (let i = 0; i < f.length; i++) {
+        l[i] = Math.max(0, Math.min(255, f[i] - c[i] + 128));
+      }
+      return lap;
+    }
+
+    function blendLevel(a, b, m) {
+      const out = createImageData(a.width, a.height);
+      const ad = a.data, bd = b.data, md = m.data, od = out.data;
+      for (let i = 0; i < ad.length; i += 4) {
+        const w = md[i] / 255;
+        for (let c = 0; c < 4; c++) {
+          od[i + c] = ad[i + c] * (1 - w) + bd[i + c] * w;
+        }
+      }
+      return out;
+    }
+
+    function makeSoftMask(w, h) {
+      const mask = createImageData(w, h);
+      const cx = w * 0.5, cy = h * 0.5;
+      const r = Math.min(w, h) * 0.45;
+      const d = mask.data;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const dx = (x - cx) / r, dy = (y - cy) / r;
+          let m = 1 - Math.sqrt(dx * dx + dy * dy);
+          m = Math.max(0, Math.min(1, m));
+          m = m * m * (3 - 2 * m);
+          const v = m * 255;
+          const i = (y * w + x) * 4;
+          d[i] = d[i + 1] = d[i + 2] = v;
+          d[i + 3] = 255;
+        }
+      }
+      return mask;
+    }
+
+    function laplacianBlend(imgA, imgB, style) {
+      const levels = (style === "creative") ? 4 : (style === "vivid") ? 3 : 3;
+      let gA = [imgA], gB = [imgB];
+      let gM = [makeSoftMask(imgA.width, imgA.height)];
+
+      for (let i = 0; i < levels - 1; i++) {
+        gA.push(downsample(gA[gA.length - 1]));
+        gB.push(downsample(gB[gB.length - 1]));
+        gM.push(downsample(gM[gM.length - 1]));
+      }
+
+      const blended = [];
+      for (let i = 0; i < levels - 1; i++) {
+        const upA = upsample(gA[i + 1], gA[i].width, gA[i].height);
+        const upB = upsample(gB[i + 1], gB[i].width, gB[i].height);
+        const lapA = makeLaplacian(gA[i], upA);
+        const lapB = makeLaplacian(gB[i], upB);
+        blended.push(blendLevel(lapA, lapB, gM[i]));
+      }
+      blended.push(blendLevel(gA[gA.length - 1], gB[gB.length - 1], gM[gM.length - 1]));
+
+      let result = blended[blended.length - 1];
+      for (let i = blended.length - 2; i >= 0; i--) {
+        result = upsample(result, blended[i].width, blended[i].height);
+        const rd = result.data, bd = blended[i].data;
+        for (let j = 0; j < rd.length; j++) {
+          rd[j] = Math.max(0, Math.min(255, rd[j] + bd[j] - 128));
+        }
+      }
+
+      // Light style-specific post process
+      const rd = result.data;
+      if (style === "vivid") {
+        for (let i = 0; i < rd.length; i += 4) {
+          for (let c = 0; c < 3; c++) rd[i + c] = Math.min(255, rd[i + c] * 1.12);
+        }
+      } else if (style === "dream") {
+        for (let i = 0; i < rd.length; i += 4) {
+          for (let c = 0; c < 3; c++) rd[i + c] = Math.min(255, rd[i + c] * 0.94 + 12);
+        }
+      }
+      return result;
+    }
+
     async function performCreativeBlend() {
-      const loaded = blendImages.filter((img, i) => i > 0 && img && img.src);
+      const loaded = [];
+      for (let i = 1; i <= 3; i++) {
+        const el = document.getElementById("blendImg" + i);
+        if (el && el.src && el.style.display !== "none") loaded.push(el);
+      }
       if (loaded.length < 2) {
         alert("Rule 1: Need at least 2 images in the blend slots.");
         document.getElementById("blendStatus").textContent = "Need ≥2 images";
@@ -859,51 +995,40 @@
       const canvas = document.getElementById("blendCanvas");
       const ctx = canvas.getContext("2d");
       const style = document.getElementById("blendStyle").value;
+      const w = canvas.width, h = canvas.height;
 
-      const imgs = [];
-      for (let i = 1; i <= 3; i++) {
-        const el = document.getElementById("blendImg" + i);
-        if (el && el.src && el.style.display !== "none") {
-          try {
-            imgs.push(await loadImage(el.src));
-          } catch (e) { /* skip */ }
-        }
-      }
-      if (imgs.length < 2) {
-        alert("Could not load enough images for blend.");
-        return;
-      }
+      document.getElementById("blendStatus").textContent = "Blending (Laplacian)...";
 
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+      // Load and resize both primary images to canvas size
+      const imgA = await loadImage(loaded[0].src);
+      const imgB = await loadImage(loaded[1].src);
 
-      ctx.drawImage(imgs[0], 0, 0, w, h);
+      const tmpA = document.createElement("canvas");
+      tmpA.width = w; tmpA.height = h;
+      const ctxA = tmpA.getContext("2d");
+      ctxA.drawImage(imgA, 0, 0, w, h);
+      const dataA = ctxA.getImageData(0, 0, w, h);
 
-      for (let i = 1; i < imgs.length; i++) {
-        const img = imgs[i];
-        const alpha = style === "realistic" ? 0.55 : style === "creative" ? 0.7 : style === "vivid" ? 0.65 : 0.5;
-        const mode = style === "realistic" ? "soft-light" :
-                     style === "creative" ? "overlay" :
-                     style === "vivid" ? "multiply" : "screen";
+      const tmpB = document.createElement("canvas");
+      tmpB.width = w; tmpB.height = h;
+      const ctxB = tmpB.getContext("2d");
+      ctxB.drawImage(imgB, 0, 0, w, h);
+      const dataB = ctxB.getImageData(0, 0, w, h);
 
-        ctx.globalCompositeOperation = mode;
-        ctx.globalAlpha = alpha;
-        const ox = (i % 2 === 0) ? 8 : -8;
-        const oy = (i % 2 === 0) ? -6 : 6;
-        ctx.drawImage(img, ox, oy, w, h);
+      const result = laplacianBlend(dataA, dataB, style);
+      ctx.putImageData(result, 0, 0);
+
+      // Optional third image as light extra pass
+      if (loaded.length > 2) {
+        const imgC = await loadImage(loaded[2].src);
+        ctx.globalAlpha = 0.35;
+        ctx.globalCompositeOperation = "overlay";
+        ctx.drawImage(imgC, 0, 0, w, h);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
       }
 
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 1;
-      ctx.filter = style === "realistic" ? "contrast(1.15) saturate(1.2) brightness(1.05)" :
-                   style === "creative" ? "contrast(1.3) saturate(1.5) hue-rotate(8deg)" :
-                   style === "vivid" ? "contrast(1.4) saturate(1.7)" :
-                   "contrast(1.1) saturate(1.3) brightness(1.1) blur(0.4px)";
-      ctx.drawImage(canvas, 0, 0);
-      ctx.filter = "none";
-
-      document.getElementById("blendStatus").textContent = "Blended " + imgs.length + " images (" + style + ")";
+      document.getElementById("blendStatus").textContent = "Laplacian blend complete (" + style + ")";
     }
 
     const STD = {
