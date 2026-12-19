@@ -235,6 +235,42 @@
       display: none;
     }
 
+    /* Image Editor (img2) */
+    #editorCanvas {
+      position: absolute;
+      left: 10px;
+      top: 36px;
+      width: 380px;
+      height: 380px;
+      background: #fff;
+      border: 1px solid #444;
+      cursor: crosshair;
+      display: none;
+      z-index: 15;
+      image-rendering: pixelated;
+    }
+
+    #editorControls {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      right: 10px;
+      display: none;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      z-index: 16;
+      font-size: 11px;
+      background: #1a1a1a;
+      padding: 6px;
+      border: 1px solid #444;
+    }
+
+    #editorControls input, #editorControls button, #editorControls select {
+      font-family: monospace;
+      font-size: 11px;
+    }
+
     #gallery {
       display: flex;
       gap: 12px;
@@ -505,7 +541,7 @@
         <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23444' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg1%3C/text%3E%3C/svg%3E"
              onclick="CONart('img1')" title="Spin + Fig.1 Sector + Alphabet → Right Stage">
         <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23355' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg2%3C/text%3E%3C/svg%3E"
-             onclick="CONart('img2')" title="Pulse">
+             onclick="CONart('img2')" title="Pixel Image Editor → Right Stage">
         <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23534' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg3%3C/text%3E%3C/svg%3E"
              onclick="CONart('img3')" title="Slide">
       </div>
@@ -615,13 +651,21 @@
       </div>
 
       <div id="img1Stage">
-        <h4>img1 Special Stage (right side)</h4>
+        <h4>img1 Special Stage / img2 Pixel Editor</h4>
         <img id="stageArt" src="" alt="">
         <div id="stageAlphaBar"></div>
         <div id="stageCentralLetter"></div>
         <div id="stageThetaLabel">θ = A0B</div>
         <div id="stageVectorBox">
           <canvas id="stageVecCanvas" width="140" height="90"></canvas>
+        </div>
+        <canvas id="editorCanvas" width="380" height="380"></canvas>
+        <div id="editorControls">
+          <label>Color <input type="color" id="editorColor" value="#000000"></label>
+          <label>Size <select id="editorSize"><option value="1">1px</option><option value="2" selected>2px</option><option value="4">4px</option><option value="8">8px</option></select></label>
+          <button id="editorEraser">Eraser</button>
+          <button id="editorClear">Clear</button>
+          <button id="editorDownload">Download</button>
         </div>
       </div>
     </div>
@@ -979,13 +1023,10 @@
       const s = saturation / 100;
       for (let i = 0; i < d.length; i += 4) {
         let r = d[i], g = d[i + 1], bl = d[i + 2];
-        // brightness
         r += b; g += b; bl += b;
-        // contrast
         r = ((r / 255 - 0.5) * c + 0.5) * 255;
         g = ((g / 255 - 0.5) * c + 0.5) * 255;
         bl = ((bl / 255 - 0.5) * c + 0.5) * 255;
-        // saturation
         const gray = 0.299 * r + 0.587 * g + 0.114 * bl;
         r = gray + (r - gray) * s;
         g = gray + (g - gray) * s;
@@ -1030,7 +1071,6 @@
         }
       }
 
-      // style-specific light boosts
       if (opts.style === "vivid") {
         const rd = result.data;
         for (let i = 0; i < rd.length; i += 4) {
@@ -1103,6 +1143,78 @@
       }
 
       document.getElementById("blendStatus").textContent = "Laplacian blend complete (" + style + ")";
+    }
+
+    // ===== Pixel Image Editor for img2 =====
+    let editorDrawing = false;
+    let editorErasing = false;
+    let editorCtx = null;
+
+    function initEditor() {
+      const canvas = document.getElementById("editorCanvas");
+      editorCtx = canvas.getContext("2d");
+      clearEditor();
+
+      canvas.addEventListener("mousedown", (e) => {
+        editorDrawing = true;
+        drawPixel(e);
+      });
+      canvas.addEventListener("mousemove", (e) => {
+        if (editorDrawing) drawPixel(e);
+      });
+      canvas.addEventListener("mouseup", () => editorDrawing = false);
+      canvas.addEventListener("mouseleave", () => editorDrawing = false);
+
+      document.getElementById("editorClear").onclick = clearEditor;
+      document.getElementById("editorEraser").onclick = () => {
+        editorErasing = !editorErasing;
+        document.getElementById("editorEraser").textContent = editorErasing ? "Draw" : "Eraser";
+      };
+      document.getElementById("editorDownload").onclick = () => {
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = "pixel-edit.png";
+        a.click();
+      };
+    }
+
+    function clearEditor() {
+      if (!editorCtx) return;
+      editorCtx.fillStyle = "#ffffff";
+      editorCtx.fillRect(0, 0, editorCtx.canvas.width, editorCtx.canvas.height);
+    }
+
+    function drawPixel(e) {
+      if (!editorCtx) return;
+      const canvas = editorCtx.canvas;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = Math.floor((e.clientX - rect.left) * scaleX);
+      const y = Math.floor((e.clientY - rect.top) * scaleY);
+      const size = parseInt(document.getElementById("editorSize").value, 10);
+      const color = editorErasing ? "#ffffff" : document.getElementById("editorColor").value;
+
+      editorCtx.fillStyle = color;
+      editorCtx.fillRect(x - Math.floor(size / 2), y - Math.floor(size / 2), size, size);
+    }
+
+    function showEditor() {
+      document.getElementById("editorCanvas").style.display = "block";
+      document.getElementById("editorControls").style.display = "flex";
+      document.getElementById("stageArt").style.display = "none";
+      document.getElementById("stageAlphaBar").style.display = "none";
+      document.getElementById("stageCentralLetter").style.display = "none";
+      document.getElementById("stageThetaLabel").style.display = "none";
+      document.getElementById("stageVectorBox").style.display = "none";
+      clearEditor();
+    }
+
+    function hideEditor() {
+      document.getElementById("editorCanvas").style.display = "none";
+      document.getElementById("editorControls").style.display = "none";
+      document.getElementById("stageArt").style.display = "block";
+      document.getElementById("stageAlphaBar").style.display = "flex";
     }
 
     const STD = {
@@ -1459,6 +1571,7 @@
       activateFormexAnimation();
 
       stopAlphaLoop();
+      hideEditor();
 
       const colors = { img1: "%23444", img2: "%23355", img3: "%23534" };
       const svg = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='${colors[id]}' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' fill='%23ccc' text-anchor='middle' dy='.3em' font-family='monospace' font-size='24'%3E${id}%3C/text%3E%3C/svg%3E`;
@@ -1471,6 +1584,7 @@
         stageArt.src = svg;
         stageArt.style.transform = "none";
         stageArt.style.animation = "none";
+        stageArt.style.display = "block";
         animateSpin(stageArt);
         loadMathImageIntoStage();
         setTimeout(() => {
@@ -1479,12 +1593,15 @@
         }, 50);
         art.style.transform = "none";
         art.style.animation = "none";
+      } else if (id === "img2") {
+        showEditor();
+        art.style.transform = "none";
+        art.style.animation = "none";
       } else {
         stageArt.src = "";
         stageArt.style.transform = "none";
         stageArt.style.animation = "none";
         document.getElementById("stageThetaLabel").style.display = "none";
-        if (id === "img2") animatePulse(art);
         if (id === "img3") animateSlide(art);
       }
     }
@@ -1692,6 +1809,7 @@
       buildAlphaBar();
       initParticleLayers();
       initBlendDragDrop();
+      initEditor();
       renderFunction3D("func3d");
       renderFunction3D("func3d2");
       activateFormexAnimation();
