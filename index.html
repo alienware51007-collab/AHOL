@@ -256,7 +256,7 @@
       left: 10px;
       right: 10px;
       display: none;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
       flex-wrap: wrap;
       z-index: 16;
@@ -269,6 +269,10 @@
     #editorControls input, #editorControls button, #editorControls select {
       font-family: monospace;
       font-size: 11px;
+    }
+
+    #editorUrl {
+      width: 140px;
     }
 
     #gallery {
@@ -665,6 +669,9 @@
           <label>Size <select id="editorSize"><option value="1">1px</option><option value="2" selected>2px</option><option value="4">4px</option><option value="8">8px</option></select></label>
           <button id="editorEraser">Eraser</button>
           <button id="editorClear">Clear</button>
+          <input type="file" id="editorFile" accept="image/*" style="width:90px;">
+          <input type="text" id="editorUrl" placeholder="HTTP/subnet URL">
+          <button id="editorLoadUrl">Load URL</button>
           <button id="editorDownload">Download</button>
         </div>
       </div>
@@ -1145,10 +1152,37 @@
       document.getElementById("blendStatus").textContent = "Laplacian blend complete (" + style + ")";
     }
 
-    // ===== Pixel Image Editor for img2 =====
+    // ===== Pixel Image Editor for img2 + HTTP/subnet image loader =====
     let editorDrawing = false;
     let editorErasing = false;
     let editorCtx = null;
+
+    // Programmable HTTP / subnet image loader structure
+    const ImageLoader = {
+      // Future subnet base can be set here (e.g. "http://192.168.1.")
+      subnetBase: "",
+      async loadFromUrl(url) {
+        if (!url) return null;
+        // Optional subnet prefix
+        if (this.subnetBase && !url.startsWith("http")) {
+          url = this.subnetBase + url;
+        }
+        return loadImage(url);
+      },
+      loadFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = e.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+    };
 
     function initEditor() {
       const canvas = document.getElementById("editorCanvas");
@@ -1176,6 +1210,42 @@
         a.download = "pixel-edit.png";
         a.click();
       };
+
+      // Local file select
+      document.getElementById("editorFile").onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const img = await ImageLoader.loadFromFile(file);
+          drawImageToEditor(img);
+        } catch (err) {
+          alert("Could not load selected image");
+        }
+      };
+
+      // HTTP / subnet URL load
+      document.getElementById("editorLoadUrl").onclick = async () => {
+        const url = document.getElementById("editorUrl").value.trim();
+        if (!url) return;
+        try {
+          const img = await ImageLoader.loadFromUrl(url);
+          if (img) drawImageToEditor(img);
+        } catch (err) {
+          alert("Could not load image from URL (CORS or network issue)");
+        }
+      };
+    }
+
+    function drawImageToEditor(img) {
+      if (!editorCtx) return;
+      const canvas = editorCtx.canvas;
+      clearEditor();
+      const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+      const w = img.width * scale;
+      const h = img.height * scale;
+      const x = (canvas.width - w) / 2;
+      const y = (canvas.height - h) / 2;
+      editorCtx.drawImage(img, x, y, w, h);
     }
 
     function clearEditor() {
