@@ -235,7 +235,6 @@
       display: none;
     }
 
-    /* Image Editor (img2) */
     #editorCanvas {
       position: absolute;
       left: 10px;
@@ -271,9 +270,7 @@
       font-size: 11px;
     }
 
-    #editorUrl {
-      width: 120px;
-    }
+    #editorUrl { width: 120px; }
 
     #graphParams {
       display: none;
@@ -291,16 +288,39 @@
       align-items: center;
     }
 
-    #gallery img {
+    .gallery-wrap, .triple-wrap {
+      position: relative;
+      display: inline-block;
+      width: 120px;
+      height: 120px;
+      overflow: hidden;
+      border: 2px solid #333;
+      background: #000;
+    }
+
+    .gallery-wrap img, .triple-wrap img {
       width: 120px;
       height: 120px;
       object-fit: cover;
-      cursor: pointer;
-      border: 2px solid #333;
-      transition: border-color 0.2s;
+      cursor: grab;
+      position: absolute;
+      left: 0;
+      top: 0;
     }
 
-    #gallery img:hover { border-color: #666; }
+    .cat-controls {
+      font-size: 10px;
+      margin-top: 4px;
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .cat-controls button {
+      font-family: monospace;
+      font-size: 10px;
+      padding: 2px 4px;
+    }
 
     #tripleBox {
       display: flex;
@@ -550,19 +570,77 @@
         </select>
       </label>
 
+      <!-- Gallery categories with selective add + slide/move -->
+      <div style="margin-bottom:8px; font-size:12px;">Gallery Categories</div>
       <div id="gallery">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23444' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg1%3C/text%3E%3C/svg%3E"
-             onclick="CONart('img1')" title="Spin + Fig.1 Sector + Alphabet → Right Stage">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23355' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg2%3C/text%3E%3C/svg%3E"
-             onclick="CONart('img2')" title="Pixel Image Editor → Right Stage">
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23534' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg3%3C/text%3E%3C/svg%3E"
-             onclick="CONart('img3')" title="Slide">
+        <div>
+          <div class="gallery-wrap" id="gwrap1">
+            <img id="gimg1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23444' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg1%3C/text%3E%3C/svg%3E"
+                 onclick="CONart('img1')" title="Spin + Fig.1 Sector + Alphabet → Right Stage">
+          </div>
+          <div class="cat-controls">
+            <button onclick="selectiveAdd('gallery',1)">Add</button>
+            <button onclick="toggleSlide('gallery',1)">Slide</button>
+            <button onclick="toggleMove('gallery',1)">Move</button>
+          </div>
+        </div>
+        <div>
+          <div class="gallery-wrap" id="gwrap2">
+            <img id="gimg2" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23355' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg2%3C/text%3E%3C/svg%3E"
+                 onclick="CONart('img2')" title="Pixel Image Editor → Right Stage">
+          </div>
+          <div class="cat-controls">
+            <button onclick="selectiveAdd('gallery',2)">Add</button>
+            <button onclick="toggleSlide('gallery',2)">Slide</button>
+            <button onclick="toggleMove('gallery',2)">Move</button>
+          </div>
+        </div>
+        <div>
+          <div class="gallery-wrap" id="gwrap3">
+            <img id="gimg3" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23534' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%23aaa' text-anchor='middle' dy='.3em' font-family='monospace'%3Eimg3%3C/text%3E%3C/svg%3E"
+                 onclick="CONart('img3')" title="Slide">
+          </div>
+          <div class="cat-controls">
+            <button onclick="selectiveAdd('gallery',3)">Add</button>
+            <button onclick="toggleSlide('gallery',3)">Slide</button>
+            <button onclick="toggleMove('gallery',3)">Move</button>
+          </div>
+        </div>
       </div>
 
+      <!-- Triple categories with selective add + slide/move -->
+      <div style="margin-bottom:8px; font-size:12px;">Triple Categories</div>
       <div id="tripleBox">
-        <img id="box1" class="tripleImg" src="" alt="">
-        <img id="box2" class="tripleImg" src="" alt="">
-        <img id="box3" class="tripleImg" src="" alt="">
+        <div>
+          <div class="triple-wrap" id="twrap1">
+            <img id="box1" class="tripleImg" src="" alt="">
+          </div>
+          <div class="cat-controls">
+            <button onclick="selectiveAdd('triple',1)">Add</button>
+            <button onclick="toggleSlide('triple',1)">Slide</button>
+            <button onclick="toggleMove('triple',1)">Move</button>
+          </div>
+        </div>
+        <div>
+          <div class="triple-wrap" id="twrap2">
+            <img id="box2" class="tripleImg" src="" alt="">
+          </div>
+          <div class="cat-controls">
+            <button onclick="selectiveAdd('triple',2)">Add</button>
+            <button onclick="toggleSlide('triple',2)">Slide</button>
+            <button onclick="toggleMove('triple',2)">Move</button>
+          </div>
+        </div>
+        <div>
+          <div class="triple-wrap" id="twrap3">
+            <img id="box3" class="tripleImg" src="" alt="">
+          </div>
+          <div class="cat-controls">
+            <button onclick="selectiveAdd('triple',3)">Add</button>
+            <button onclick="toggleSlide('triple',3)">Slide</button>
+            <button onclick="toggleMove('triple',3)">Move</button>
+          </div>
+        </div>
       </div>
 
       <div id="tripleInputs">
@@ -739,6 +817,7 @@
     function initParticleLayers() {
       document.querySelectorAll("#gallery img, .tripleImg").forEach(img => {
         const parent = img.parentNode;
+        if (parent.classList.contains("gallery-wrap") || parent.classList.contains("triple-wrap")) return;
         const wrap = document.createElement("div");
         wrap.style.position = "relative";
         wrap.style.display = "inline-block";
@@ -882,6 +961,89 @@
         img.onerror = reject;
         img.src = src;
       });
+    }
+
+    // ===== Selective Add + Independent Slide & Move per Category =====
+    const categoryState = {};
+
+    function getCategoryKey(type, n) {
+      return type + n;
+    }
+
+    function selectiveAdd(type, n) {
+      const url = document.getElementById("imageUrl").value.trim();
+      const art = document.getElementById("artImage");
+      let src = url || (art.src && !art.src.startsWith("data:image/svg") ? art.src : "");
+      if (!src) {
+        alert("Load an image first (main loader or paste a URL), then click Add on a category.");
+        return;
+      }
+      const imgId = type === "gallery" ? "gimg" + n : "box" + n;
+      const img = document.getElementById(imgId);
+      if (!img) return;
+      img.src = src;
+      img.style.left = "0px";
+      img.style.top = "0px";
+      const key = getCategoryKey(type, n);
+      if (!categoryState[key]) categoryState[key] = { sliding: false, moving: false, slideOffset: 0 };
+    }
+
+    function toggleSlide(type, n) {
+      const key = getCategoryKey(type, n);
+      if (!categoryState[key]) categoryState[key] = { sliding: false, moving: false, slideOffset: 0 };
+      const st = categoryState[key];
+      st.sliding = !st.sliding;
+      const imgId = type === "gallery" ? "gimg" + n : "box" + n;
+      const img = document.getElementById(imgId);
+      if (!img) return;
+
+      if (st.sliding) {
+        st.slideRAF = requestAnimationFrame(function slideLoop() {
+          if (!st.sliding) return;
+          st.slideOffset = (st.slideOffset + 1.2) % 140;
+          img.style.left = (st.slideOffset - 40) + "px";
+          st.slideRAF = requestAnimationFrame(slideLoop);
+        });
+      } else {
+        if (st.slideRAF) cancelAnimationFrame(st.slideRAF);
+        img.style.left = "0px";
+      }
+    }
+
+    function toggleMove(type, n) {
+      const key = getCategoryKey(type, n);
+      if (!categoryState[key]) categoryState[key] = { sliding: false, moving: false, slideOffset: 0 };
+      const st = categoryState[key];
+      st.moving = !st.moving;
+      const imgId = type === "gallery" ? "gimg" + n : "box" + n;
+      const img = document.getElementById(imgId);
+      const wrap = document.getElementById((type === "gallery" ? "gwrap" : "twrap") + n);
+      if (!img || !wrap) return;
+
+      if (st.moving) {
+        img.style.cursor = "grab";
+        img.onmousedown = (e) => {
+          e.preventDefault();
+          const rect = wrap.getBoundingClientRect();
+          const ox = e.clientX - rect.left - parseFloat(img.style.left || 0);
+          const oy = e.clientY - rect.top - parseFloat(img.style.top || 0);
+          const move = (m) => {
+            img.style.left = (m.clientX - rect.left - ox) + "px";
+            img.style.top = (m.clientY - rect.top - oy) + "px";
+          };
+          const up = () => {
+            document.removeEventListener("mousemove", move);
+            document.removeEventListener("mouseup", up);
+          };
+          document.addEventListener("mousemove", move);
+          document.addEventListener("mouseup", up);
+        };
+      } else {
+        img.onmousedown = null;
+        img.style.cursor = "pointer";
+        img.style.left = "0px";
+        img.style.top = "0px";
+      }
     }
 
     // ===== Blend Studio + Drag & Drop + Laplacian Pyramid + Adjustments =====
@@ -1314,14 +1476,12 @@
       editorCtx.fillRect(x - Math.floor(size / 2), y - Math.floor(size / 2), size, size);
     }
 
-    // Graph of d/dx (sec^{-1} x) = 1 / (|x| * sqrt(x^2 - 1))
     function drawArcsecGraph() {
       if (!editorCtx || !graphVisible) return;
       const canvas = editorCtx.canvas;
       const w = canvas.width;
       const h = canvas.height;
 
-      // Restore base image if present
       if (savedImageData) {
         editorCtx.putImageData(savedImageData, 0, 0);
       } else {
@@ -1334,7 +1494,7 @@
       const domain = parseFloat(document.getElementById("graphDomain").value);
 
       const cx = w / 2;
-      const cy = h * 0.75; // place x-axis lower
+      const cy = h * 0.75;
       const pxPerUnitX = (w * 0.4 / domain) * xScale;
       const pxPerUnitY = 80 * yScale;
 
@@ -1346,7 +1506,7 @@
       let started = false;
       for (let px = 0; px < w; px++) {
         const x = (px - cx) / pxPerUnitX;
-        if (Math.abs(x) <= 1.05) continue; // skip undefined region
+        if (Math.abs(x) <= 1.05) continue;
 
         const denom = Math.abs(x) * Math.sqrt(x * x - 1);
         if (denom < 0.001) continue;
@@ -1364,7 +1524,6 @@
       }
       editorCtx.stroke();
 
-      // Axes
       editorCtx.strokeStyle = "#888";
       editorCtx.lineWidth = 1;
       editorCtx.beginPath();
@@ -1374,7 +1533,6 @@
       editorCtx.lineTo(cx, h);
       editorCtx.stroke();
 
-      // Label
       editorCtx.fillStyle = "#0066cc";
       editorCtx.font = "11px monospace";
       editorCtx.fillText("d/dx sec⁻¹(x) = 1 / (|x|√(x²-1))", 8, 16);
