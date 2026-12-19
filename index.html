@@ -272,7 +272,16 @@
     }
 
     #editorUrl {
-      width: 140px;
+      width: 120px;
+    }
+
+    #graphParams {
+      display: none;
+      width: 100%;
+      margin-top: 4px;
+      gap: 4px;
+      flex-wrap: wrap;
+      align-items: center;
     }
 
     #gallery {
@@ -655,7 +664,7 @@
       </div>
 
       <div id="img1Stage">
-        <h4>img1 Special Stage / img2 Pixel Editor</h4>
+        <h4>img1 Special Stage / img2 Pixel Editor + Arcsec Graph</h4>
         <img id="stageArt" src="" alt="">
         <div id="stageAlphaBar"></div>
         <div id="stageCentralLetter"></div>
@@ -669,10 +678,17 @@
           <label>Size <select id="editorSize"><option value="1">1px</option><option value="2" selected>2px</option><option value="4">4px</option><option value="8">8px</option></select></label>
           <button id="editorEraser">Eraser</button>
           <button id="editorClear">Clear</button>
-          <input type="file" id="editorFile" accept="image/*" style="width:90px;">
+          <input type="file" id="editorFile" accept="image/*" style="width:80px;">
           <input type="text" id="editorUrl" placeholder="HTTP/subnet URL">
           <button id="editorLoadUrl">Load URL</button>
           <button id="editorDownload">Download</button>
+          <button id="toggleGraph">Show Graph</button>
+          <div id="graphParams">
+            <label>X-scale <input type="range" id="graphXScale" min="0.2" max="3" step="0.1" value="1"></label>
+            <label>Y-scale <input type="range" id="graphYScale" min="0.2" max="4" step="0.1" value="1"></label>
+            <label>Domain <input type="range" id="graphDomain" min="2" max="8" step="0.5" value="4"></label>
+            <button id="redrawGraph">Redraw Graph</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1152,18 +1168,17 @@
       document.getElementById("blendStatus").textContent = "Laplacian blend complete (" + style + ")";
     }
 
-    // ===== Pixel Image Editor for img2 + HTTP/subnet image loader =====
+    // ===== Pixel Image Editor for img2 + Arcsec Derivative Graph =====
     let editorDrawing = false;
     let editorErasing = false;
     let editorCtx = null;
+    let graphVisible = false;
+    let savedImageData = null;
 
-    // Programmable HTTP / subnet image loader structure
     const ImageLoader = {
-      // Future subnet base can be set here (e.g. "http://192.168.1.")
       subnetBase: "",
       async loadFromUrl(url) {
         if (!url) return null;
-        // Optional subnet prefix
         if (this.subnetBase && !url.startsWith("http")) {
           url = this.subnetBase + url;
         }
@@ -1199,7 +1214,10 @@
       canvas.addEventListener("mouseup", () => editorDrawing = false);
       canvas.addEventListener("mouseleave", () => editorDrawing = false);
 
-      document.getElementById("editorClear").onclick = clearEditor;
+      document.getElementById("editorClear").onclick = () => {
+        clearEditor();
+        if (graphVisible) drawArcsecGraph();
+      };
       document.getElementById("editorEraser").onclick = () => {
         editorErasing = !editorErasing;
         document.getElementById("editorEraser").textContent = editorErasing ? "Draw" : "Eraser";
@@ -1211,29 +1229,54 @@
         a.click();
       };
 
-      // Local file select
       document.getElementById("editorFile").onchange = async (e) => {
         const file = e.target.files[0];
         if (!file) return;
         try {
           const img = await ImageLoader.loadFromFile(file);
           drawImageToEditor(img);
+          if (graphVisible) drawArcsecGraph();
         } catch (err) {
           alert("Could not load selected image");
         }
       };
 
-      // HTTP / subnet URL load
       document.getElementById("editorLoadUrl").onclick = async () => {
         const url = document.getElementById("editorUrl").value.trim();
         if (!url) return;
         try {
           const img = await ImageLoader.loadFromUrl(url);
-          if (img) drawImageToEditor(img);
+          if (img) {
+            drawImageToEditor(img);
+            if (graphVisible) drawArcsecGraph();
+          }
         } catch (err) {
           alert("Could not load image from URL (CORS or network issue)");
         }
       };
+
+      document.getElementById("toggleGraph").onclick = () => {
+        graphVisible = !graphVisible;
+        document.getElementById("toggleGraph").textContent = graphVisible ? "Hide Graph" : "Show Graph";
+        document.getElementById("graphParams").style.display = graphVisible ? "flex" : "none";
+        if (graphVisible) {
+          savedImageData = editorCtx.getImageData(0, 0, canvas.width, canvas.height);
+          drawArcsecGraph();
+        } else {
+          if (savedImageData) editorCtx.putImageData(savedImageData, 0, 0);
+          else clearEditor();
+        }
+      };
+
+      document.getElementById("redrawGraph").onclick = () => {
+        if (graphVisible) drawArcsecGraph();
+      };
+
+      ["graphXScale", "graphYScale", "graphDomain"].forEach(id => {
+        document.getElementById(id).oninput = () => {
+          if (graphVisible) drawArcsecGraph();
+        };
+      });
     }
 
     function drawImageToEditor(img) {
@@ -1246,12 +1289,14 @@
       const x = (canvas.width - w) / 2;
       const y = (canvas.height - h) / 2;
       editorCtx.drawImage(img, x, y, w, h);
+      savedImageData = editorCtx.getImageData(0, 0, canvas.width, canvas.height);
     }
 
     function clearEditor() {
       if (!editorCtx) return;
       editorCtx.fillStyle = "#ffffff";
       editorCtx.fillRect(0, 0, editorCtx.canvas.width, editorCtx.canvas.height);
+      savedImageData = null;
     }
 
     function drawPixel(e) {
@@ -1269,6 +1314,74 @@
       editorCtx.fillRect(x - Math.floor(size / 2), y - Math.floor(size / 2), size, size);
     }
 
+    // Graph of d/dx (sec^{-1} x) = 1 / (|x| * sqrt(x^2 - 1))
+    function drawArcsecGraph() {
+      if (!editorCtx || !graphVisible) return;
+      const canvas = editorCtx.canvas;
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Restore base image if present
+      if (savedImageData) {
+        editorCtx.putImageData(savedImageData, 0, 0);
+      } else {
+        editorCtx.fillStyle = "#ffffff";
+        editorCtx.fillRect(0, 0, w, h);
+      }
+
+      const xScale = parseFloat(document.getElementById("graphXScale").value);
+      const yScale = parseFloat(document.getElementById("graphYScale").value);
+      const domain = parseFloat(document.getElementById("graphDomain").value);
+
+      const cx = w / 2;
+      const cy = h * 0.75; // place x-axis lower
+      const pxPerUnitX = (w * 0.4 / domain) * xScale;
+      const pxPerUnitY = 80 * yScale;
+
+      editorCtx.save();
+      editorCtx.strokeStyle = "#0066cc";
+      editorCtx.lineWidth = 1.5;
+      editorCtx.beginPath();
+
+      let started = false;
+      for (let px = 0; px < w; px++) {
+        const x = (px - cx) / pxPerUnitX;
+        if (Math.abs(x) <= 1.05) continue; // skip undefined region
+
+        const denom = Math.abs(x) * Math.sqrt(x * x - 1);
+        if (denom < 0.001) continue;
+        const y = 1 / denom;
+
+        const py = cy - y * pxPerUnitY;
+        if (py < -50 || py > h + 50) continue;
+
+        if (!started) {
+          editorCtx.moveTo(px, py);
+          started = true;
+        } else {
+          editorCtx.lineTo(px, py);
+        }
+      }
+      editorCtx.stroke();
+
+      // Axes
+      editorCtx.strokeStyle = "#888";
+      editorCtx.lineWidth = 1;
+      editorCtx.beginPath();
+      editorCtx.moveTo(0, cy);
+      editorCtx.lineTo(w, cy);
+      editorCtx.moveTo(cx, 0);
+      editorCtx.lineTo(cx, h);
+      editorCtx.stroke();
+
+      // Label
+      editorCtx.fillStyle = "#0066cc";
+      editorCtx.font = "11px monospace";
+      editorCtx.fillText("d/dx sec⁻¹(x) = 1 / (|x|√(x²-1))", 8, 16);
+
+      editorCtx.restore();
+    }
+
     function showEditor() {
       document.getElementById("editorCanvas").style.display = "block";
       document.getElementById("editorControls").style.display = "flex";
@@ -1278,6 +1391,9 @@
       document.getElementById("stageThetaLabel").style.display = "none";
       document.getElementById("stageVectorBox").style.display = "none";
       clearEditor();
+      graphVisible = false;
+      document.getElementById("toggleGraph").textContent = "Show Graph";
+      document.getElementById("graphParams").style.display = "none";
     }
 
     function hideEditor() {
